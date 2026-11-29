@@ -1,0 +1,9 @@
+{
+  "id": "club_001",
+  "name": "Atletico Vulcano",
+  "short_name": "VUL",
+  "primary_color": "#1b2f6b",
+  "secondary_color": "#f2f4f8",
+  "city": "Porto Claro",
+  "stadium_id": "stadium_001"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "player_001",
+  "name": "Tomas Arvelo",
+  "club_id": "club_001",
+  "position": "GK",
+  "overall": 76,
+  "attributes": {
+    "pace": 52,
+    "shooting": 30,
+    "passing": 58,
+    "dribbling": 44,
+    "defending": 38,
+    "physical": 72
+  },
+  "preferred_foot": "right"
+}

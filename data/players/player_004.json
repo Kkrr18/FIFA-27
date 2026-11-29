@@ -1,0 +1,16 @@
+{
+  "id": "player_004",
+  "name": "Dario Nespoli",
+  "club_id": "club_001",
+  "position": "ST",
+  "overall": 84,
+  "attributes": {
+    "pace": 88,
+    "shooting": 87,
+    "passing": 74,
+    "dribbling": 86,
+    "defending": 38,
+    "physical": 79
+  },
+  "preferred_foot": "right"
+}

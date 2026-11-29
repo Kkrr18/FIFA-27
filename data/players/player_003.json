@@ -1,0 +1,16 @@
+{
+  "id": "player_003",
+  "name": "Ivo Marchetti",
+  "club_id": "club_001",
+  "position": "CM",
+  "overall": 81,
+  "attributes": {
+    "pace": 74,
+    "shooting": 72,
+    "passing": 86,
+    "dribbling": 83,
+    "defending": 64,
+    "physical": 70
+  },
+  "preferred_foot": "right"
+}

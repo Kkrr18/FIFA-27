@@ -1,0 +1,16 @@
+{
+  "id": "player_005",
+  "name": "Gael Estevez",
+  "club_id": "club_002",
+  "position": "GK",
+  "overall": 79,
+  "attributes": {
+    "pace": 55,
+    "shooting": 28,
+    "passing": 62,
+    "dribbling": 46,
+    "defending": 40,
+    "physical": 76
+  },
+  "preferred_foot": "left"
+}

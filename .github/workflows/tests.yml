@@ -1,0 +1,42 @@
+name: Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Pinned to the version the project targets. Never let CI drift ahead of the
+  # engine version in use (see docs/decisions/0001-engine-and-language.md).
+  GODOT_VERSION: "4.4.1"
+
+jobs:
+  headless:
+    name: Headless tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -eu
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl --fail --silent --show-error --location \
+            "${BASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          mv "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          godot --version
+
+      - name: Import project
+        run: |
+          godot --headless --path "$GITHUB_WORKSPACE" --import \
+            || godot --headless --path "$GITHUB_WORKSPACE" --editor --quit
+
+      - name: Run unit and integration tests
+        run: godot --headless --path "$GITHUB_WORKSPACE" --script res://tools/run_tests.gd

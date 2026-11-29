@@ -1,0 +1,9 @@
+{
+  "id": "club_002",
+  "name": "Real Miradouro",
+  "short_name": "MIR",
+  "primary_color": "#8c1c2b",
+  "secondary_color": "#d7b464",
+  "city": "Miradouro",
+  "stadium_id": "stadium_001"
+}

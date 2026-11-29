@@ -1,0 +1,16 @@
+{
+  "id": "player_007",
+  "name": "Bastian Rocha",
+  "club_id": "club_002",
+  "position": "ST",
+  "overall": 85,
+  "attributes": {
+    "pace": 90,
+    "shooting": 88,
+    "passing": 72,
+    "dribbling": 87,
+    "defending": 34,
+    "physical": 77
+  },
+  "preferred_foot": "left"
+}

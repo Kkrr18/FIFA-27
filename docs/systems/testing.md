@@ -1,0 +1,58 @@
+# Testing
+
+Four categories. Only the first two exist today, because they are the two that
+can run without a graphics card and without a human playing.
+
+| Type | Checks | Status |
+|---|---|---|
+| Unit | Calculations, attributes, rules | ✅ `tests/unit` |
+| Integration | Player, ball and AI working together | ✅ `tests/integration` (scene contracts) |
+| Gameplay | Whole matches | stage 5 |
+| Performance | FPS, CPU, GPU, memory | stage 12 |
+
+## Running
+
+```bash
+godot --headless --path . --script res://tools/run_tests.gd
+```
+
+Non-zero exit on failure. CI runs this on every push and pull request.
+
+## How the runner works
+
+`tools/run_tests.gd` is a `SceneTree` script, so it replaces the game loop
+entirely — no window, no autoloads, no rendering. It scans `tests/unit` and
+`tests/integration`, loads every `.gd` it finds, and calls every method whose
+name starts with `test_`. Test classes extend `TestCase` (`tests/test_case.gd`),
+which provides the assertions.
+
+Because autoloads are **not** instantiated in this mode, tests must not touch
+`GameConfig`, `EventBus` or `InputManager`. Where a test needs that behaviour it
+loads the script and instantiates it directly — see
+`tests/unit/test_game_config.gd`.
+
+No plugin, no addon. GUT and gdUnit are good tools, but a 54-line runner with no
+dependency is easier to keep working across engine upgrades.
+
+## Required behaviours (from the project rules)
+
+| Requirement | Where |
+|---|---|
+| The ball does not fall through the pitch | `test_scenes` (ball/world contract) + physics material review |
+| A shot produces a coherent trajectory | `test_ball_physics` |
+| The player cannot walk through another player | character body collision, verified in stage 3 |
+| A goal changes the score correctly | `test_goal_line` |
+| The match does not continue while paused | `MatchManager` state machine, stage 5 test |
+| The AI does not get stuck in one behaviour | stage 6 |
+| All 22 players keep updating their decisions | stage 6 |
+| The game saves and loads settings and progress | `test_game_config` (settings) |
+| No silent regressions | CI on every push |
+
+## Rules for new tests
+
+- One behaviour per test, named after the behaviour, not after the function.
+- Test the pure module, not the node. If something can only be tested by
+  running the game, the module boundary is probably wrong.
+- Assert on values, not on strings of the whole object.
+- Never use GDScript's `assert()`: it is stripped from release builds and aborts
+  the process instead of reporting.

@@ -1,0 +1,39 @@
+; FIFA 27 — engine configuration.
+; Edit with care: this file drives the whole project.
+;
+; Target: Godot 4.4.x (pinned during each development cycle — see
+; docs/decisions/0001-engine-and-language.md).
+
+config_version=5
+
+[application]
+
+config/name="FIFA 27"
+config/description="Football simulation project. Private work in progress."
+config/version="0.1.0"
+run/main_scene="res://scenes/boot/boot.tscn"
+config/features=PackedStringArray("4.4", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameConfig="*res://scripts/core/game_config.gd"
+EventBus="*res://scripts/core/event_bus.gd"
+InputManager="*res://scripts/core/input_manager.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/default_gravity=9.8
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0.11, 0.13, 0.16, 1)

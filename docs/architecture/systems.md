@@ -1,0 +1,102 @@
+# System contracts
+
+Each system's responsibility, its public surface and what it must never do.
+Written before the system is built, so the boundary is a decision rather than an
+accident.
+
+---
+
+## Ship today
+
+### `PitchSpec` (pure)
+Source of truth for pitch geometry. Constants in metres, plus `is_inside_pitch`,
+`goal_center`, `kickoff_offset`.
+**Never:** contain rendering offsets, mesh sizes or camera positions.
+
+### `BallPhysics` (pure)
+Drag, Magnus, kick construction, landing time. Static functions only.
+**Never:** know about `BallController`, the scene tree or input.
+
+### `MotionModel` (pure)
+One locomotion step: accelerate toward a wish direction, brake without input,
+charge a speed penalty for turning.
+**Never:** move a body. It returns a velocity; the caller applies it.
+
+### `MatchClock` (pure)
+Period, elapsed time, stoppage time, formatted display.
+**Never:** advance itself. `MatchManager` advances it.
+
+### `GoalLine` (pure)
+`crossing(previous, current) -> NO_GOAL | AWAY_GOAL | HOME_GOAL`, tested on the
+path the ball travelled, so a fast shot cannot tunnel through the line.
+**Never:** depend on the ball's visual position or on a single sample.
+
+### `BallController` (component)
+The ball's body plus `kick(direction, power, loft, spin)` and `reset_at()`.
+Emits `EventBus.ball_kicked`.
+**Never:** decide when to be kicked.
+
+### `PlayerMotor` (component)
+Moves a capsule: `command_move(direction, sprint)`, `reset_to(position)`,
+`forward()`, `get_planar_speed()`.
+**Never:** read input, know the score, or hold a reference to the AI. It is
+commanded; it does not decide.
+
+### `PlayerController` (component)
+Human input → motor commands + ball actions. Shot charge, pass.
+**Never:** be the only way a player can act. `BallInteraction` holds the actions
+precisely so an AI controller can use them too.
+
+### `BallInteraction` (component)
+Reach, `try_kick`, `try_pass`, and close control (dribbling) as continuous
+touches rather than discrete kicks.
+**Never:** be duplicated for the AI. Human and AI share this.
+
+### `MatchManager` (coordinator)
+State machine (`KICKOFF`, `PLAYING`, `GOAL`, `PAUSED`, `FULL_TIME`), score,
+clock, squad spawning and reset, goal detection.
+**Never:** implement rules, physics or AI inline. Those are their own modules.
+
+### `BroadcastCamera` (presentation)
+Follows a focus node with frame-rate-independent smoothing.
+**Never:** be read by gameplay.
+
+### `DebugOverlay` (presentation)
+Reads state from groups, shows match state, clock, score, ball and player speed.
+**Never:** mutate gameplay state.
+
+### `DataRepository` (data)
+JSON → typed Resources, collecting errors instead of crashing.
+**Never:** be a singleton the gameplay reaches into. It is passed in.
+
+---
+
+## Planned, with the contract already fixed
+
+### `MatchRules` (stage 7)
+Owns restarts, offside, fouls, cards, substitutions and added time. Consumes
+ball and player positions; emits rule events. **MatchManager listens; it does
+not decide.** Rules must be able to run with the AI completely replaced.
+
+### `FootballAI` (stage 6)
+Per-player decision layer: a state machine for the current action, plus utility
+scoring to choose between options. Output is exactly what `PlayerController`
+outputs today — `command_move` and a call into `BallInteraction`.
+
+### `TeamAI` (stage 6)
+Collective behaviour: pressing, dropping, building, occupying space, defensive
+blocks. Output is a set of target positions and instructions, not direct
+commands.
+
+### `TacticsManager` (stage 6)
+Formation, defensive line, pressing, attacking width, depth, build-up style,
+counter-attack strategy. Read by `TeamAI`.
+
+### `GoalkeeperAI` (stage 5)
+Own positioning, angle coverage, rushing out, low and high saves, parries,
+catching, crosses, penalties. **Not a player with a save animation.**
+
+### `AnimationController` (stage 3)
+Blends locomotion with the current action. Driven by the motor's actual
+velocity, never the other way round: animation describes movement, it does not
+produce it.
