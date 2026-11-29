@@ -61,10 +61,12 @@ nothing installed — including on a phone:
 - **Move:** left thumb anywhere on the left half of the screen
 - **Shoot (hold to charge):** the rightmost button, under your right thumb
 - **Pass** and **Run:** in the same row to its left
+- **CAM** and **UI**, top right: cycle the camera framing and the control size
+  while playing, so the view and the buttons can be settled by looking at them
 
-The camera stands 16 m up and 26 m out with a 34° lens: a long lens from the
-broadcast stand, which is how a player reads as a person without the distortion
-a close, low camera gives.
+The camera starts on a long lens from the broadcast stand — 16 m up, 26 m out,
+40° — which keeps a player readable without the distortion a close, low camera
+gives. Tap **CAM** to try the other three framings.
 
 On a computer, the keyboard and gamepad controls below work too.
 

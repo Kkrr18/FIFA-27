@@ -50,6 +50,9 @@ const LABEL_COLOR := Color(1.0, 1.0, 1.0, 0.90)
 
 ## Show the controls even without a touchscreen, for a desktop browser test.
 @export var always_show := false
+## Multiple of the drawn size, set by the on-screen size button so the controls
+## can be made comfortable while playing instead of by guessing here.
+@export var size_scale := 1.0
 
 ## Used before the control has been laid out, and by tests outside a scene tree.
 const DEFAULT_SIZE := Vector2(1280.0, 720.0)
@@ -65,9 +68,15 @@ var _button_touches: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group("touch_controls")
 	_active = always_show or DisplayServer.is_touchscreen_available()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_layout)
+	_layout()
+
+
+## Lay the controls out again, after the size changed.
+func relayout() -> void:
 	_layout()
 
 
@@ -88,15 +97,15 @@ func button_centers() -> Array[Vector2]:
 ## Stick radius in canvas units. Public because the tests and the drawing must
 ## agree on it.
 func stick_radius() -> float:
-	return STICK_RADIUS
+	return STICK_RADIUS * maxf(size_scale, 0.5)
 
 
 func knob_radius() -> float:
-	return KNOB_RADIUS
+	return KNOB_RADIUS * maxf(size_scale, 0.5)
 
 
 func button_radius() -> float:
-	return BUTTON_RADIUS
+	return BUTTON_RADIUS * maxf(size_scale, 0.5)
 
 
 func _layout() -> void:
