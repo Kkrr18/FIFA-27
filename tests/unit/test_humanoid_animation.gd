@@ -49,9 +49,15 @@ func test_blending_between_gaits_stays_near_the_ground() -> void:
 func test_library_has_one_clip_per_gait() -> void:
 	var gaits := HumanoidGait.default_gaits()
 	var library := HumanoidAnimation.build_library(gaits, TRACK_ROOT)
-	assert_eq(library.get_animation_list().size(), 4)
+	assert_eq(
+		library.get_animation_list().size(),
+		gaits.size() + HumanoidAnimation.ACTION_CLIPS.size(),
+		"the library holds the gaits and the action clips"
+	)
 	for gait in gaits:
 		assert_true(library.has_animation(StringName(String(gait.id))), "missing clip %s" % gait.id)
+	for action in HumanoidAnimation.ACTION_CLIPS:
+		assert_true(library.has_animation(StringName(String(action))), "missing action %s" % action)
 
 
 func test_clips_loop_and_match_their_cycle() -> void:

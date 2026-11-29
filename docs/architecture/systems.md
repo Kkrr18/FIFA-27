@@ -69,6 +69,33 @@ Reads state from groups, shows match state, clock, score, ball and player speed.
 JSON → typed Resources, collecting errors instead of crashing.
 **Never:** be a singleton the gameplay reaches into. It is passed in.
 
+### `DribbleModel` (pure)
+Where the ball is aimed while carried, how hard a touch is and how often it may
+happen: a capped spring on the ball's velocity toward a point in front of the
+feet which moves further out the faster the player runs.
+**Never:** move the ball, or know about a node.
+
+### `ReceptionModel` (pure)
+The first touch: how much of an arriving ball's speed survives it, and in which
+direction the ball leaves, from its speed, its height and the player's control.
+**Never:** decide whether a player *can* reach the ball. That is BallInteraction.
+
+### `KickModel` (pure)
+Power, loft, aim error and spin of a pass or a shot, from a charge in 0..1 and a
+quality in 0..1. The aim error is a deterministic hash, so it is repeatable.
+**Never:** touch the ball, or read input.
+
+### `BallInteraction` (component)
+Every ball action a player has: carry, receive, pass, shoot. Emits `touched`,
+`passed`, `shot` and `received`. Reads no input, so the AI (stage 6) calls the
+same methods with the same arguments.
+**Never:** move the ball's position. Impulses and strikes only.
+
+### `BallController` (body)
+The ball as a rigid body: drag, Magnus and rolling resistance each step,
+`kick()` for a strike, `impulse_to()` for a touch, `reset_at()` for a kickoff.
+**Never:** decide who touched it or why.
+
 ### `HumanoidRig` (pure)
 The bone table and the build step for a `Skeleton3D`: 22 bones, identity rest
 rotations, absolute positions in metres. Also the rest/pose repair that makes the
@@ -88,10 +115,12 @@ invariant is checkable without running the game.
 **Never:** know which player it is animating.
 
 ### `AnimationController` (component)
-Reads the body's real velocity, feeds a blend position into an `AnimationTree`
-blend space, and leans the visual root with speed and acceleration.
+Reads the body's real velocity, feeds a blend position into the locomotion blend
+space inside an `AnimationTree` blend tree, leans the visual root with speed and
+acceleration, and fires one-shot action clips on request (`play_action`).
 **Never:** know the input, the AI or the match. It animates a
-`CharacterBody3D`, whatever is driving it.
+`CharacterBody3D`, whatever is driving it — and it is told to play an action by
+the action itself, never by a controller.
 
 ### `HeadAnchor` (component)
 A `BoneAttachment3D` on the `head` bone with two slots, head and hair. Replaces

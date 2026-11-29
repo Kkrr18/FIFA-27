@@ -70,6 +70,47 @@ static func kick_velocity(direction: Vector3, power: float, loft := 0.0) -> Vect
 	return launch * maxf(power, 0.0)
 
 
+## Rolling resistance on grass: a ball does not roll forever.
+##
+## Applied only while the ball is on the ground, so a shot in flight keeps its
+## air drag instead. It is a force, so the solver still owns the movement: the
+## ball is never stopped by setting its velocity from outside.
+const DEFAULT_ROLLING_RESISTANCE := 0.35
+
+
+## Horizontal velocity of a vector, with height dropped.
+static func planar(velocity: Vector3) -> Vector3:
+	return Vector3(velocity.x, 0.0, velocity.z)
+
+
+## Force slowing a ball that is rolling on the ground.
+static func rolling_force(
+	velocity: Vector3,
+	grounded: bool,
+	coefficient := DEFAULT_ROLLING_RESISTANCE
+) -> Vector3:
+	if not grounded:
+		return Vector3.ZERO
+	var flat := planar(velocity)
+	if flat.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return -flat * coefficient * MASS
+
+
+## Force slowing a ball that is rolling on the ground.
+static func rolling_force(
+	velocity: Vector3,
+	grounded: bool,
+	coefficient := DEFAULT_ROLLING_RESISTANCE
+) -> Vector3:
+	if not grounded:
+		return Vector3.ZERO
+	var flat := planar(velocity)
+	if flat.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return -flat * coefficient * MASS
+
+
 ## Seconds until a ball released at `start_height` with `vertical_speed` lands
 ## back on the ground, ignoring drag. Used by the AI to time headers and by the
 ## goalkeeper logic to time dives.

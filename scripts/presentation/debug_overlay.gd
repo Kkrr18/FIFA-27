@@ -63,7 +63,16 @@ func _build_report() -> String:
 
 	var animator := get_tree().get_first_node_in_group("animation_controller") as AnimationController
 	if animator != null:
-		lines.append("anim   blend %.2f   lean %+.1f deg" % [animator.blend_value(), animator.lean_degrees()])
+		lines.append("anim   blend %.2f   lean %+.1f deg   action %s" % [
+			animator.blend_value(), animator.lean_degrees(), String(animator.last_action())
+		])
+
+	if player != null:
+		var interaction := player.ball_interaction()
+		if interaction != null:
+			lines.append("touch  %.2f m   %d carries" % [
+				interaction.distance_to_ball(), interaction.touch_count()
+			])
 
 	lines.append("fps    %d" % Engine.get_frames_per_second())
 	return "\n".join(lines)

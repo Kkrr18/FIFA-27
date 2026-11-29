@@ -51,6 +51,11 @@ static func build_library(gaits: Array[HumanoidGait], skeleton_track_root: Strin
 	var library := AnimationLibrary.new()
 	for gait in gaits:
 		library.add_animation(StringName(String(gait.id)), HumanoidAnimation.build_clip(gait, skeleton_track_root))
+	for action in ACTION_CLIPS:
+		library.add_animation(
+			StringName(String(action)),
+			HumanoidAnimation.build_action_clip(action, skeleton_track_root)
+		)
 	return library
 
 
@@ -83,6 +88,178 @@ static func build_clip(gait: HumanoidGait, skeleton_track_root: String) -> Anima
 		)
 
 	return animation
+
+
+## One-shot action clips, played over locomotion by the AnimationController.
+##
+## These exist for the same reason the gaits do: the repository has no licensed
+## animation, and an action that is never played cannot be seen to work. When
+## authored clips arrive they replace these entries and nothing above changes —
+## the controller only asks for a clip by name.
+const ACTION_CLIPS: Array[StringName] = [&"pass", &"shoot", &"receive", &"balance"]
+
+const ACTION_DURATIONS := {
+	&"pass": 0.45,
+	&"shoot": 0.78,
+	&"receive": 0.50,
+	&"balance": 0.60,
+}
+
+
+## Length of one action clip, in seconds.
+static func action_duration(clip_name: StringName) -> float:
+	var duration: Variant = ACTION_DURATIONS.get(clip_name, 0.5)
+	return float(duration)
+
+
+## Poses of one action: bone -> [[phase, rotation], ...] with phase in 0..1.
+##
+## Written as key poses rather than a formula because that is what an action is:
+## a windup, a strike and a recovery, each at its own moment. Running and
+## walking are periodic and come from HumanoidGait; an action is not.
+static func action_bone_keys(clip_name: StringName) -> Dictionary:
+	match clip_name:
+		&"pass":
+			return {
+				"upperleg_r": [[0.0, Vector3(0.12, 0.0, 0.0)], [0.22, Vector3(-0.50, 0.0, 0.0)], [0.50, Vector3(0.75, 0.0, 0.0)], [1.0, Vector3(0.12, 0.0, 0.0)]],
+				"lowerleg_r": [[0.0, Vector3(-0.12, 0.0, 0.0)], [0.22, Vector3(-0.80, 0.0, 0.0)], [0.50, Vector3(-0.06, 0.0, 0.0)], [1.0, Vector3(-0.12, 0.0, 0.0)]],
+				"foot_r": [[0.0, Vector3(0.05, 0.0, 0.0)], [0.22, Vector3(-0.20, 0.0, 0.0)], [0.50, Vector3(0.25, 0.0, 0.0)], [1.0, Vector3(0.05, 0.0, 0.0)]],
+				"spine": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.28, Vector3(0.06, 0.22, 0.0)], [0.55, Vector3(0.08, -0.18, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"chest": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.28, Vector3(0.02, 0.16, 0.0)], [0.55, Vector3(0.04, -0.14, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"hips": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.0, 0.18, 0.0)], [0.60, Vector3(0.0, -0.12, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperarm_l": [[0.0, Vector3(0.10, 0.0, 0.09)], [0.28, Vector3(0.45, 0.0, 0.18)], [0.55, Vector3(-0.30, 0.0, 0.12)], [1.0, Vector3(0.10, 0.0, 0.09)]],
+				"upperarm_r": [[0.0, Vector3(-0.10, 0.0, -0.09)], [0.28, Vector3(-0.35, 0.0, -0.15)], [0.55, Vector3(0.35, 0.0, -0.10)], [1.0, Vector3(-0.10, 0.0, -0.09)]],
+			}
+		&"shoot":
+			return {
+				"upperleg_r": [[0.0, Vector3(0.10, 0.0, 0.0)], [0.30, Vector3(-0.85, 0.0, 0.0)], [0.55, Vector3(1.00, 0.0, 0.0)], [0.80, Vector3(0.50, 0.0, 0.0)], [1.0, Vector3(0.10, 0.0, 0.0)]],
+				"lowerleg_r": [[0.0, Vector3(-0.12, 0.0, 0.0)], [0.30, Vector3(-1.40, 0.0, 0.0)], [0.55, Vector3(-0.10, 0.0, 0.0)], [0.80, Vector3(-0.50, 0.0, 0.0)], [1.0, Vector3(-0.12, 0.0, 0.0)]],
+				"foot_r": [[0.0, Vector3(0.05, 0.0, 0.0)], [0.30, Vector3(-0.35, 0.0, 0.0)], [0.55, Vector3(0.30, 0.0, 0.0)], [1.0, Vector3(0.05, 0.0, 0.0)]],
+				"upperleg_l": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.20, 0.0, 0.0)], [0.55, Vector3(-0.15, 0.0, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"spine": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.32, Vector3(0.10, 0.30, 0.0)], [0.60, Vector3(-0.12, -0.25, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"chest": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.32, Vector3(0.05, 0.22, 0.0)], [0.60, Vector3(-0.06, -0.18, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"head": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.32, Vector3(-0.05, -0.10, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"hips": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.35, Vector3(0.0, 0.25, 0.0)], [0.60, Vector3(0.0, -0.15, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperarm_l": [[0.0, Vector3(0.10, 0.0, 0.09)], [0.32, Vector3(0.80, 0.0, 0.30)], [0.60, Vector3(-0.45, 0.0, 0.15)], [1.0, Vector3(0.10, 0.0, 0.09)]],
+				"upperarm_r": [[0.0, Vector3(-0.10, 0.0, -0.09)], [0.32, Vector3(-0.70, 0.0, -0.25)], [0.60, Vector3(0.40, 0.0, -0.12)], [1.0, Vector3(-0.10, 0.0, -0.09)]],
+			}
+		&"receive":
+			return {
+				"upperleg_l": [[0.0, Vector3(0.0, 0.0, 0.03)], [0.40, Vector3(0.28, 0.0, 0.05)], [1.0, Vector3(0.0, 0.0, 0.03)]],
+				"upperleg_r": [[0.0, Vector3(0.0, 0.0, -0.03)], [0.40, Vector3(0.28, 0.0, -0.05)], [1.0, Vector3(0.0, 0.0, -0.03)]],
+				"lowerleg_l": [[0.0, Vector3(-0.15, 0.0, 0.0)], [0.40, Vector3(-0.75, 0.0, 0.0)], [1.0, Vector3(-0.15, 0.0, 0.0)]],
+				"lowerleg_r": [[0.0, Vector3(-0.15, 0.0, 0.0)], [0.40, Vector3(-0.75, 0.0, 0.0)], [1.0, Vector3(-0.15, 0.0, 0.0)]],
+				"spine": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.40, Vector3(0.12, 0.0, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"chest": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.40, Vector3(0.08, 0.0, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"head": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.40, Vector3(-0.08, 0.0, 0.0)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperarm_l": [[0.0, Vector3(0.10, 0.0, 0.09)], [0.40, Vector3(0.25, 0.0, 0.55)], [1.0, Vector3(0.10, 0.0, 0.09)]],
+				"upperarm_r": [[0.0, Vector3(-0.10, 0.0, -0.09)], [0.40, Vector3(-0.25, 0.0, -0.55)], [1.0, Vector3(-0.10, 0.0, -0.09)]],
+			}
+		&"balance":
+			return {
+				"hips": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.0, 0.0, -0.20)], [0.70, Vector3(0.0, 0.0, 0.12)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"spine": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.04, 0.0, 0.15)], [0.70, Vector3(0.02, 0.0, -0.10)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"chest": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.0, 0.0, -0.10)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperleg_l": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(0.18, 0.0, 0.05)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperleg_r": [[0.0, Vector3(0.0, 0.0, 0.0)], [0.30, Vector3(-0.12, 0.0, -0.05)], [1.0, Vector3(0.0, 0.0, 0.0)]],
+				"upperarm_l": [[0.0, Vector3(0.10, 0.0, 0.09)], [0.30, Vector3(0.50, 0.0, 0.90)], [0.70, Vector3(0.20, 0.0, 0.30)], [1.0, Vector3(0.10, 0.0, 0.09)]],
+				"upperarm_r": [[0.0, Vector3(-0.10, 0.0, -0.09)], [0.30, Vector3(-0.50, 0.0, -0.90)], [0.70, Vector3(-0.20, 0.0, -0.30)], [1.0, Vector3(-0.10, 0.0, -0.09)]],
+			}
+		_:
+			return {}
+
+
+## Vertical offset of the whole body during an action: [[phase, metres], ...].
+##
+## Crouching to receive, planting the standing leg before a strike and dipping
+## into a turn are most of what makes an action read as weight rather than a
+## limb waving.
+static func action_bob_keys(clip_name: StringName) -> Array:
+	match clip_name:
+		&"pass":
+			return [[0.0, 0.0], [0.28, -0.03], [1.0, 0.0]]
+		&"shoot":
+			return [[0.0, 0.0], [0.35, -0.05], [0.60, -0.015], [1.0, 0.0]]
+		&"receive":
+			return [[0.0, 0.0], [0.40, -0.09], [1.0, 0.0]]
+		&"balance":
+			return [[0.0, 0.0], [0.30, -0.035], [1.0, 0.0]]
+		_:
+			return []
+
+
+## Build one one-shot action clip.
+##
+## `loop_mode` is NONE on purpose: an action has an end, and the one-shot node
+## that plays it fades back to locomotion on its own.
+static func build_action_clip(clip_name: StringName, skeleton_track_root: String) -> Animation:
+	var duration := HumanoidAnimation.action_duration(clip_name)
+	var animation := Animation.new()
+	animation.length = duration
+	animation.loop_mode = Animation.LOOP_NONE
+
+	var keys := HumanoidAnimation.action_bone_keys(clip_name)
+	for bone_name in keys:
+		var track := animation.add_track(Animation.TYPE_ROTATION_3D)
+		animation.track_set_path(
+			track, NodePath("%s:%s" % [skeleton_track_root, String(bone_name)])
+		)
+		animation.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR)
+		var bone_keys: Array = keys[bone_name]
+		for entry in bone_keys:
+			var key: Array = entry
+			var rotation: Vector3 = key[1]
+			animation.rotation_track_insert_key(
+				track, duration * float(key[0]), Quaternion.from_euler(rotation)
+			)
+
+	var bob := HumanoidAnimation.action_bob_keys(clip_name)
+	if not bob.is_empty():
+		var bob_track := animation.add_track(Animation.TYPE_POSITION_3D)
+		animation.track_set_path(
+			bob_track, NodePath("%s:%s" % [skeleton_track_root, HumanoidRig.BONE_ROOT])
+		)
+		for entry in bob:
+			var key: Array = entry
+			animation.position_track_insert_key(
+				bob_track, duration * float(key[0]), Vector3(0.0, float(key[1]), 0.0)
+			)
+
+	return animation
+
+
+## Bone rotation at `phase` of an action, for tests and for the debug overlay.
+static func sample_action_bone(clip_name: StringName, bone_name: String, phase: float) -> Vector3:
+	var keys := HumanoidAnimation.action_bone_keys(clip_name)
+	if not keys.has(bone_name):
+		return Vector3.ZERO
+	var bone_keys: Array = keys[bone_name]
+	return HumanoidAnimation._interpolate_keys(bone_keys, phase)
+
+
+## Linear interpolation across a bone's key poses, clamped at both ends.
+static func _interpolate_keys(bone_keys: Array, phase: float) -> Vector3:
+	if bone_keys.is_empty():
+		return Vector3.ZERO
+	var first: Array = bone_keys[0]
+	var first_value: Vector3 = first[1]
+	if phase <= float(first[0]):
+		return first_value
+
+	for index in range(1, bone_keys.size()):
+		var previous: Array = bone_keys[index - 1]
+		var current: Array = bone_keys[index]
+		var from_phase := float(previous[0])
+		var to_phase := float(current[0])
+		if phase <= to_phase:
+			var span := maxf(to_phase - from_phase, 0.0001)
+			var from_value: Vector3 = previous[1]
+			var to_value: Vector3 = current[1]
+			return from_value.lerp(to_value, clampf((phase - from_phase) / span, 0.0, 1.0))
+
+	var last: Array = bone_keys[bone_keys.size() - 1]
+	var last_value: Vector3 = last[1]
+	return last_value
 
 
 ## Bone rotation at `phase` (0..1) of the gait cycle, in radians as Euler.

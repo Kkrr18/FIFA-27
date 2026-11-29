@@ -34,6 +34,7 @@ var _wants_sprint := false
 var _gravity := 20.0
 var _interaction: BallInteraction
 var _controller: PlayerController
+var _animation: AnimationController
 
 
 func _ready() -> void:
@@ -75,10 +76,52 @@ func setup_references(ball: BallController) -> void:
 		_interaction = get_node_or_null("Interaction") as BallInteraction
 	if _controller == null:
 		_controller = get_node_or_null("Controller") as PlayerController
+	_animation = get_node_or_null("AnimationController") as AnimationController
 	if _interaction != null:
 		_interaction.setup(self, ball)
+		_wire_animation()
 	if _controller != null:
 		_controller.setup(self, _interaction)
+
+
+## Show what the ball action was, on the body that did it.
+##
+## The animation is triggered by the action itself, not by the controller, so the
+## AI (stage 6) gets the same animations without knowing they exist.
+func _wire_animation() -> void:
+	if _interaction == null or _animation == null:
+		return
+	if not _interaction.passed.is_connected(_on_ball_passed):
+		_interaction.passed.connect(_on_ball_passed)
+	if not _interaction.shot.is_connected(_on_ball_shot):
+		_interaction.shot.connect(_on_ball_shot)
+	if not _interaction.received.is_connected(_on_ball_received):
+		_interaction.received.connect(_on_ball_received)
+
+
+func _on_ball_passed(_power: float) -> void:
+	if _animation != null:
+		_animation.play_action(&"pass")
+
+
+func _on_ball_shot(_power: float) -> void:
+	if _animation != null:
+		_animation.play_action(&"shoot")
+
+
+func _on_ball_received(_speed: float) -> void:
+	if _animation != null:
+		_animation.play_action(&"receive")
+
+
+## Feed ball-control quality from the player's attributes, each in 0..1.
+func set_action_qualities(control: float, passing: float, shooting: float) -> void:
+	if _interaction != null:
+		_interaction.set_qualities(control, passing, shooting)
+
+
+func animation_controller() -> AnimationController:
+	return _animation
 
 
 ## Teleport to a kickoff position, at rest.

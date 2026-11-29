@@ -21,6 +21,9 @@ extends RigidBody3D
 var _reset_pending := false
 var _reset_position := Vector3.ZERO
 
+## Height above the ground, in ball radii, still counted as rolling on it.
+const GROUND_TOLERANCE := 1.5
+
 
 func _ready() -> void:
 	add_to_group("ball")
@@ -40,8 +43,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	var velocity := state.linear_velocity
 	var spin := state.angular_velocity
+	var grounded := state.transform.origin.y <= BallPhysics.RADIUS * GROUND_TOLERANCE
 	state.apply_central_force(BallPhysics.drag_force(velocity, air_density, drag_coefficient))
 	state.apply_central_force(BallPhysics.magnus_force(velocity, spin, magnus_coefficient))
+	state.apply_central_force(BallPhysics.rolling_force(velocity, grounded))
 
 
 ## Strike the ball.
@@ -73,4 +78,18 @@ func speed() -> float:
 
 
 func is_airborne() -> bool:
-	return global_position.y > BallPhysics.RADIUS * 2.0
+	return global_position.y > BallPhysics.RADIUS * GROUND_TOLERANCE
+
+
+## Change the ball's velocity through an impulse.
+##
+## This is the only way a touch is allowed to change the ball's motion: the
+## position is never written, so nothing teleports, and the solver still decides
+## what happens next. `fraction` in 0..1 lets a touch correct only part of the
+## way, which is what keeps dribbling from looking magnetic.
+func impulse_to(target_velocity: Vector3, fraction := 1.0) -> void:
+	var change := target_velocity - linear_velocity
+	if change.length_squared() < 0.000001:
+		return
+	sleeping = false
+	apply_central_impulse(change * BallPhysics.MASS * clampf(fraction, 0.0, 1.0))

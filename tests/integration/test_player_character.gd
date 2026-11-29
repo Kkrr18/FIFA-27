@@ -82,14 +82,17 @@ func test_blend_space_has_one_point_per_gait() -> void:
 	var animation_tree := player.get_node_or_null("AnimationTree") as AnimationTree
 	assert_true(animation_tree != null, "no AnimationTree")
 	if animation_tree != null:
-		var space := animation_tree.tree_root as AnimationNodeBlendSpace1D
-		assert_true(space != null, "the tree root is not a blend space")
-		if space != null:
-			assert_eq(space.get_blend_point_count(), 4)
-			assert_almost_eq(space.get_blend_point_position(0), 0.0)
-			assert_almost_eq(space.get_blend_point_position(1), 1.9)
-			assert_almost_eq(space.get_blend_point_position(2), 5.4)
-			assert_almost_eq(space.get_blend_point_position(3), 8.2)
+		var blend_tree := animation_tree.tree_root as AnimationNodeBlendTree
+		assert_true(blend_tree != null, "the tree root is not a blend tree")
+		if blend_tree != null:
+			var space := blend_tree.get_node(&"locomotion") as AnimationNodeBlendSpace1D
+			assert_true(space != null, "no locomotion blend space")
+			if space != null:
+				assert_eq(space.get_blend_point_count(), 4)
+				assert_almost_eq(space.get_blend_point_position(0), 0.0)
+				assert_almost_eq(space.get_blend_point_position(1), 1.9)
+				assert_almost_eq(space.get_blend_point_position(2), 5.4)
+				assert_almost_eq(space.get_blend_point_position(3), 8.2)
 	_despawn(player)
 
 

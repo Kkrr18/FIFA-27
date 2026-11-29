@@ -17,8 +17,14 @@ extends Node
 
 ## Name the animation library is registered under; clips are `humanoid/idle`…
 const LIBRARY_NAME := &"humanoid"
-## Blend space parameter exposed by an AnimationTree whose root is a blend space.
-const BLEND_PARAMETER := &"parameters/blend_position"
+## Node name of the locomotion blend space inside the blend tree.
+const LOCOMOTION_NODE := &"locomotion"
+## One-shot actions, chained over the locomotion state.
+const ACTION_NODES: Array[StringName] = [&"pass", &"shoot", &"receive", &"balance"]
+## Suffix of the node holding each action's clip.
+const CLIP_SUFFIX := "_clip"
+## Blend space parameter: the tree nests the space under its node name.
+const BLEND_PARAMETER := &"parameters/locomotion/blend_position"
 
 @export var character_path: NodePath = ^"../Character"
 @export var skeleton_path: NodePath = ^"../Character/Skeleton"
@@ -46,6 +52,8 @@ var _blend := 0.0
 var _lean_degrees := 0.0
 var _previous_speed := 0.0
 var _configured := false
+var _last_action := &""
+var _balance_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -142,6 +150,22 @@ func _update_lean(speed: float, delta: float) -> void:
 	_lean_degrees = lerpf(_lean_degrees, target, smoothing(lean_smoothing, delta))
 	if _character != null:
 		_character.rotation.x = deg_to_rad(_lean_degrees)
+	_request_balance(speed, acceleration, delta)
+
+
+## Ask for the balance animation when the player brakes hard.
+##
+## This is the one action the character starts on its own, because nothing
+## pressed a button: the body fights its own momentum. Rate-limited so a stop
+## does not replay the clip every frame.
+func _request_balance(speed: float, acceleration: float, delta: float) -> void:
+	_balance_cooldown = maxf(_balance_cooldown - delta, 0.0)
+	if _balance_cooldown > 0.0 or _configured == false:
+		return
+	if speed < 2.5 or acceleration > -12.0:
+		return
+	_balance_cooldown = 1.2
+	play_action(&"balance")
 
 
 func _build_library() -> void:
@@ -166,13 +190,80 @@ func _build_tree() -> void:
 		animation_node.animation = HumanoidAnimation.library_key(LIBRARY_NAME, gait.id)
 		_blend_space.add_blend_point(animation_node, gait.speed)
 
-	_animation_tree.tree_root = _blend_space
+	_animation_tree.tree_root = _build_blend_tree()
 	_animation_tree.anim_player = _animation_tree.get_path_to(_animation_player)
 	_animation_tree.active = true
 
 	# The tree publishes its parameters a frame after the root is set, so check
 	# once that has happened rather than warning on startup every time.
 	_validate_blend_parameter.call_deferred()
+
+
+## The tree: locomotion at the bottom, each action a one-shot layered over it.
+##
+## A one-shot node takes two inputs — `in` (the base to blend with) and `shot`
+## (the clip to play once) — and reports through `parameters/<node>/request`.
+## Chaining them means any action can play over locomotion, and an action that
+## fires while another is playing interrupts it, which is what a player expects
+## when they shoot while a pass animation is finishing.
+func _build_blend_tree() -> AnimationNodeBlendTree:
+	var blend_tree := AnimationNodeBlendTree.new()
+	blend_tree.add_node(LOCOMOTION_NODE, _blend_space, Vector2(0.0, 0.0))
+
+	var previous := StringName(LOCOMOTION_NODE)
+	for action in ACTION_NODES:
+		var clip_node := AnimationNodeAnimation.new()
+		clip_node.animation = HumanoidAnimation.library_key(LIBRARY_NAME, action)
+		var clip_node_name := StringName(String(action) + CLIP_SUFFIX)
+		blend_tree.add_node(clip_node_name, clip_node, Vector2(0.0, 0.0))
+
+		var one_shot := AnimationNodeOneShot.new()
+		one_shot.fadein_time = 0.08
+		one_shot.fadeout_time = 0.20
+		blend_tree.add_node(action, one_shot, Vector2(0.0, 0.0))
+
+		blend_tree.connect_node(action, 1, clip_node_name)
+		blend_tree.connect_node(action, 0, previous)
+		previous = action
+
+	blend_tree.connect_node(&"output", 0, previous)
+	return blend_tree
+
+
+## Play a one-shot action over locomotion. Returns false if the action is not
+## part of the character, so a typo fails visibly instead of silently.
+func play_action(action: StringName) -> bool:
+	if _animation_tree == null or not has_action(action):
+		return false
+	var parameter := action_request_parameter(action)
+	if not _has_tree_parameter(parameter):
+		push_warning("AnimationController: the tree has no '%s' parameter" % parameter)
+		return false
+	_animation_tree.set(parameter, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_last_action = action
+	return true
+
+
+## Parameter that fires one action, for the tests and the editor.
+func action_request_parameter(action: StringName) -> String:
+	return "parameters/%s/request" % String(action)
+
+
+func has_action(action: StringName) -> bool:
+	return ACTION_NODES.has(action)
+
+
+## Last action requested, for the debug overlay.
+func last_action() -> StringName:
+	return _last_action
+
+
+func _has_tree_parameter(parameter: String) -> bool:
+	for entry in _animation_tree.get_property_list():
+		var info: Dictionary = entry
+		if String(info.get("name", "")) == parameter:
+			return true
+	return false
 
 
 ## The skeleton's node path relative to the AnimationPlayer's root node. Derived

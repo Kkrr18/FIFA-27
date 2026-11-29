@@ -62,3 +62,29 @@ func test_dropped_ball_landing_time() -> void:
 func test_launched_ball_landing_time() -> void:
 	var expected := 2.0 * 10.0 / BallPhysics.GRAVITY
 	assert_almost_eq(BallPhysics.time_to_ground(0.0, 10.0), expected, 0.01)
+
+
+
+func test_rolling_resistance_only_acts_on_the_ground() -> void:
+	assert_vector_almost_eq(BallPhysics.rolling_force(Vector3(5.0, 0.0, 0.0), false), Vector3.ZERO, 0.0001)
+
+
+func test_rolling_resistance_opposes_the_roll() -> void:
+	var force := BallPhysics.rolling_force(Vector3(5.0, 0.0, 0.0), true)
+	assert_true(force.x < 0.0, "the force must oppose the direction of travel")
+	assert_almost_eq(force.y, 0.0, 0.0001)
+	assert_almost_eq(force.z, 0.0, 0.0001)
+
+
+func test_rolling_resistance_grows_with_speed() -> void:
+	var slow := BallPhysics.rolling_force(Vector3(2.0, 0.0, 0.0), true).length()
+	var fast := BallPhysics.rolling_force(Vector3(8.0, 0.0, 0.0), true).length()
+	assert_true(fast > slow)
+
+
+func test_a_ball_at_rest_is_not_pushed_by_rolling_resistance() -> void:
+	assert_vector_almost_eq(BallPhysics.rolling_force(Vector3.ZERO, true), Vector3.ZERO, 0.0001)
+
+
+func test_planar_drops_the_height() -> void:
+	assert_vector_almost_eq(BallPhysics.planar(Vector3(1.0, 7.0, -2.0)), Vector3(1.0, 0.0, -2.0), 0.0001)

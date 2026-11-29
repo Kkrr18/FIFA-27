@@ -11,12 +11,12 @@ Godot 4.4 · GDScript (typed) · desktop and mobile from a single gameplay base.
 
 ---
 
-## Status: stage 3 — player foundation
+## Status: stage 4 — player and ball
 
-**103 headless tests passing on Godot 4.4.1** in CI (GitHub Actions). The
-visual criteria — how the character looks on screen — have not been verified
-yet, because nothing here renders; see
-[stage 3](docs/roadmap/stage-3.md).
+**103 headless tests passing on Godot 4.4.1** in CI as of stage 3; stage 4's
+suite is written and has not run yet. The visual criteria — how it looks and how
+the ball actually rolls — are verified by playing, not here; see
+[stage 3](docs/roadmap/stage-3.md) and [stage 4](docs/roadmap/stage-4.md).
 
 | Built | |
 |---|---|
@@ -24,12 +24,16 @@ yet, because nothing here renders; see
 | 3D pitch, markings, goals, boundary | ✅ |
 | Ball with gravity, drag, bounce, roll and curve | ✅ |
 | Controllable player with acceleration, braking and turning | ✅ |
-| Shot charging, passing, close control (dribbling) | ✅ |
 | Match state machine, clock, score, goal detection | ✅ |
 | In-game debug overlay (F3) | ✅ |
 | 22-bone humanoid rig with separate body, kit, head and hair | ✅ |
 | Idle / walk / run / sprint clips blended by real speed | ✅ |
 | Head and hair swappable without touching the body | ✅ |
+| Ball carried at a distance that grows with speed, not glued | ✅ |
+| First touch that absorbs an arriving pass | ✅ |
+| Short and long passes, aimed by the held direction | ✅ |
+| Tap and charged shots, with bounded aim error | ✅ |
+| Pass, shoot, receive and balance clips over locomotion | ✅ |
 | Headless test suite + GitHub Actions CI | ✅ |
 
 Not yet in the build: opponents, goalkeeper, referee, AI, stadium, menus,
@@ -87,13 +91,19 @@ Press **Play** in the editor. The boot scene loads the match immediately.
 | Move | `W A S D` / arrows | left stick |
 | Sprint | `Shift` | RB |
 | Shoot (hold to charge) | `Space` | A |
-| Pass | `E` | B |
+| Pass (hold for a long pass) | `E` | B |
 | Switch player (reserved) | `Q` | X |
 | Pause / resume | `Esc` | Start |
 | Debug overlay | `F3` | Back |
 
 Shots: hold `Space` to build power, release to strike. Running across the ball
 at the moment of contact adds sidespin, so the shot curves.
+
+Passes: tap `E` for a short pass, hold it for a long one. The ball goes where
+you are holding the stick, or straight ahead when you are not.
+
+Dribbling: run into the ball. It is nudged ahead of you on a cadence, so it
+runs ahead and you catch up with it again — it never sticks to your feet.
 
 ---
 
@@ -122,7 +132,7 @@ scripts/
   core/         config, events, input, clock, pitch spec
   gameplay/     match, player, ball, interaction
   football_ai/  (stage 6)
-  physics/      pure force and motion models
+  physics/      pure models: ball forces, rolling, motion, dribbling, receiving, kicking
   animation/    rig, gait data, generated clips, animation controller
   camera/       broadcast camera
   match_rules/  goal line, soon offside/fouls/restarts
@@ -148,10 +158,11 @@ tools/          developer scripts (test runner)
 
 - [Master plan](docs/roadmap/master-plan.md) — the 12 stages and their acceptance criteria
 - [Stage 3 — player foundation](docs/roadmap/stage-3.md)
+- [Stage 4 — player and ball](docs/roadmap/stage-4.md)
 - [V0.1 acceptance](docs/roadmap/v0.1.md)
 - [Architecture overview](docs/architecture/overview.md)
 - [System contracts](docs/architecture/systems.md)
-- [Decisions](docs/decisions/) — engine, simulation model, input, naming, character rig, browser build
+- [Decisions](docs/decisions/) — engine, simulation model, input, naming, character rig, browser build, ball interaction
 - [Testing](docs/systems/testing.md)
 
 ## Licence
