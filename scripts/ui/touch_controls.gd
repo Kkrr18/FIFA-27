@@ -200,9 +200,13 @@ func _draw() -> void:
 	if not _active:
 		return
 
-	draw_circle(_stick_center, STICK_RADIUS, STICK_IDLE_COLOR)
-	draw_arc(_stick_center, STICK_RADIUS, 0.0, TAU, 64, STICK_RIM, 2.0, true)
-	draw_circle(_stick_center + _stick_offset, KNOB_RADIUS, KNOB_COLOR)
+	# While a thumb is down, the stick is drawn where that thumb landed, so the
+	# knob stays under the finger. Drawing it at the fixed corner position
+	# instead would make the stick look broken on the first touch.
+	var base := _stick_origin if _stick_touch >= 0 else _stick_center
+	draw_circle(base, STICK_RADIUS, STICK_IDLE_COLOR)
+	draw_arc(base, STICK_RADIUS, 0.0, TAU, 64, STICK_RIM, 2.0, true)
+	draw_circle(base + _stick_offset, KNOB_RADIUS, KNOB_COLOR)
 
 	for index in _button_centers.size():
 		var center := _button_centers[index]
