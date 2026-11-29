@@ -75,8 +75,8 @@ func test_repository_loads_the_shipped_content_without_errors() -> void:
 	assert_true(repository.clubs.size() >= 2, "expected at least two clubs")
 	assert_true(
 		repository.players.size() >= 6,
-		"expected a seed squad, got %d players and %d clubs. errors: %s" % [
-			repository.players.size(), repository.clubs.size(), str(errors)
+		"expected a seed squad, got %d players and %d clubs. errors: %s trace: %s" % [
+			repository.players.size(), repository.clubs.size(), str(errors), str(repository.trace)
 		]
 	)
 

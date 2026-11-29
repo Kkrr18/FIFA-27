@@ -23,6 +23,9 @@ const CLUB_PROFILE_PATH := "res://scripts/data/club_profile.gd"
 var clubs: Dictionary = {}
 var players: Dictionary = {}
 var errors: Array[String] = []
+## Every step the last load took, in order. A loader that aborts says where it
+## stopped, which is what a silent empty result otherwise hides.
+var trace: Array[String] = []
 
 
 ## Load every content file. Returns the list of problems found (empty = success).
@@ -30,8 +33,9 @@ func load_all() -> Array[String]:
 	clubs.clear()
 	players.clear()
 	errors.clear()
-	_load_clubs(CLUBS_DIR)
-	_load_players(PLAYERS_DIR)
+	trace.clear()
+	_load_directory(CLUBS_DIR, CLUB_PROFILE_PATH, clubs)
+	_load_directory(PLAYERS_DIR, PLAYER_PROFILE_PATH, players)
 	return errors
 
 
@@ -58,54 +62,36 @@ func players_of_club(club_id: String) -> Array[PlayerProfile]:
 	return squad
 
 
-func _load_clubs(dir_path: String) -> void:
-	var script := _profile_script(CLUB_PROFILE_PATH)
+## Load every JSON file in `dir_path` into `target`, keyed by the resource's id.
+##
+## Clubs and players go through the same function on purpose: two near-identical
+## loaders is how they drifted apart in the first place, and one of them quietly
+## loading nothing while reporting no errors is exactly the defect this replaced.
+func _load_directory(dir_path: String, script_path: String, target: Dictionary) -> void:
+	var script := _profile_script(script_path)
 	if script == null:
 		return
 	var files := _json_files(dir_path)
+	trace.append("%s: %d file(s)" % [dir_path, files.size()])
 	if files.is_empty():
-		errors.append("%s: no club files found" % dir_path)
+		errors.append("%s: no content files found" % dir_path)
 		return
 	for path in files:
 		var data := _read_json(path)
 		if data.is_empty():
 			errors.append("%s: empty or unreadable content" % path)
 			continue
-		var club = script.new()
-		if club == null:
-			errors.append("%s: could not create a club resource" % path)
+		var profile = script.new()
+		if profile == null:
+			errors.append("%s: could not build a resource" % path)
 			continue
-		club.apply_dict(data)
-		var club_id := String(club.id)
-		if club_id.is_empty():
-			errors.append("%s: club has no id" % path)
+		profile.apply_dict(data)
+		var profile_id := String(profile.id)
+		if profile_id.is_empty():
+			errors.append("%s: missing id" % path)
 			continue
-		clubs[club_id] = club
-
-
-func _load_players(dir_path: String) -> void:
-	var script := _profile_script(PLAYER_PROFILE_PATH)
-	if script == null:
-		return
-	var files := _json_files(dir_path)
-	if files.is_empty():
-		errors.append("%s: no player files found" % dir_path)
-		return
-	for path in files:
-		var data := _read_json(path)
-		if data.is_empty():
-			errors.append("%s: empty or unreadable content" % path)
-			continue
-		var player = script.new()
-		if player == null:
-			errors.append("%s: could not create a player resource" % path)
-			continue
-		player.apply_dict(data)
-		var player_id := String(player.id)
-		if player_id.is_empty():
-			errors.append("%s: player has no id" % path)
-			continue
-		players[player_id] = player
+		target[profile_id] = profile
+		trace.append("  %s -> %s" % [path.get_file(), profile_id])
 
 
 ## Load a profile script by path, recording a readable error if it fails, so a
