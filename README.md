@@ -13,7 +13,11 @@ Godot 4.4 · GDScript (typed) · desktop and mobile from a single gameplay base.
 
 ## Status: V0.1 — foundation
 
-| Delivered | |
+Code complete and committed. **Not yet executed**: the first run in the Godot
+editor, and the first CI run, are what turn this list into verified results.
+The [V0.1 acceptance list](docs/roadmap/v0.1.md) stays unchecked until then.
+
+| Built | |
 |---|---|
 | Godot project, folder structure, pinned engine version | ✅ |
 | 3D pitch, markings, goals, boundary | ✅ |
