@@ -39,4 +39,8 @@ jobs:
             || godot --headless --path "$GITHUB_WORKSPACE" --editor --quit
 
       - name: Run unit and integration tests
-        run: godot --headless --path "$GITHUB_WORKSPACE" --script res://tools/run_tests.gd
+        run: |
+          # A hung suite must fail fast. A GDScript error can abort the runner
+          # before it reaches quit(), and without this the job would wait for
+          # its own timeout instead of reporting the failure.
+          timeout 300 godot --headless --path "$GITHUB_WORKSPACE" --script res://tools/run_tests.gd

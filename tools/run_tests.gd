@@ -33,6 +33,17 @@ func _initialize() -> void:
 				recap.append(load_message)
 				continue
 
+			# A script that fails to parse loads as a GDScript that cannot be
+			# instantiated. Calling new() on it aborts this function, which ends
+			# the run without ever reaching quit() — the job then waits for its
+			# timeout instead of reporting a failure.
+			if not script.can_instantiate():
+				failed += 1
+				var compile_message := "%s :: did not compile" % script_path
+				print("  COMPILE   %s" % script_path)
+				recap.append(compile_message)
+				continue
+
 			var instance: Object = script.new()
 			if instance == null:
 				failed += 1
