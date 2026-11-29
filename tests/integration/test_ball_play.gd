@@ -97,18 +97,25 @@ func test_a_charged_shot_is_harder_than_a_pass() -> void:
 	_cleanup(rig)
 
 
-func test_no_action_reaches_a_ball_that_is_too_far() -> void:
+func test_no_action_reaches_a_ball_out_of_reach() -> void:
 	var rig := _spawn()
 	if rig.is_empty():
 		return
-	var interaction := rig["interaction"] as BallInteraction
-	var ball := rig["ball"] as BallController
+	var interaction: BallInteraction = rig["interaction"] as BallInteraction
+	var ball: BallController = rig["ball"] as BallController
 	if interaction == null or ball == null:
 		_cleanup(rig)
 		return
 
-	_place_ball_in_front(rig["player"] as PlayerMotor, ball, 5.0)
-	assert_false(interaction.can_touch(), "a ball five metres away is not reachable")
+	# Reach is what decides this, and it is the one thing a headless run can
+	# change without a physics step: moving a rigid body belongs to the physics
+	# server, so the distance is left alone and the reach is narrowed instead.
+	var distance := interaction.distance_to_ball()
+	interaction.reach = 0.01
+	assert_false(
+		interaction.can_touch(),
+		"a ball %.2f m away must not be reachable with a 1 cm reach" % distance
+	)
 	assert_false(interaction.try_pass(0.5), "a pass must not reach it")
 	assert_false(interaction.try_kick(0.5), "a shot must not reach it")
 	_cleanup(rig)
@@ -118,14 +125,14 @@ func test_an_arriving_ball_is_received_and_plays_the_receive_animation() -> void
 	var rig := _spawn()
 	if rig.is_empty():
 		return
-	var interaction := rig["interaction"] as BallInteraction
-	var ball := rig["ball"] as BallController
-	var animator := rig["animator"] as AnimationController
+	var interaction: BallInteraction = rig["interaction"] as BallInteraction
+	var ball: BallController = rig["ball"] as BallController
+	var animator: AnimationController = rig["animator"] as AnimationController
 	if interaction == null or ball == null or animator == null:
 		_cleanup(rig)
 		return
 
-	# A ball 0.7 m in front, travelling back toward the player at 15 m/s.
+	# A ball in front of the player, travelling back toward them at 15 m/s.
 	_place_ball_in_front(rig["player"] as PlayerMotor, ball, 0.7)
 	ball.linear_velocity = Vector3(0.0, 0.0, 15.0)
 
@@ -134,7 +141,14 @@ func test_an_arriving_ball_is_received_and_plays_the_receive_animation() -> void
 
 	interaction._physics_process(1.0 / 60.0)
 
-	assert_almost_eq(received[0], 15.0, 0.5, "the receive signal did not fire with the ball speed")
+	assert_almost_eq(
+		received[0],
+		15.0,
+		0.5,
+		"no reception (ball at %.2f m, velocity %s)" % [
+			interaction.distance_to_ball(), str(ball.linear_velocity)
+		]
+	)
 	assert_eq(animator.last_action(), &"receive", "the body did not play the reception")
 	_cleanup(rig)
 
@@ -143,8 +157,8 @@ func test_a_ball_leaving_the_foot_is_not_received() -> void:
 	var rig := _spawn()
 	if rig.is_empty():
 		return
-	var interaction := rig["interaction"] as BallInteraction
-	var ball := rig["ball"] as BallController
+	var interaction: BallInteraction = rig["interaction"] as BallInteraction
+	var ball: BallController = rig["ball"] as BallController
 	if interaction == null or ball == null:
 		_cleanup(rig)
 		return
@@ -190,13 +204,14 @@ func _tree_parameters(tree: AnimationTree) -> Array[String]:
 	return names
 
 
+## Put the ball on the grass in front of the player, at rest.
+##
+## Through `reset_at`, the one API allowed to place the ball: writing the
+## transform of a rigid body from outside is the physics server's business.
 func _place_ball_in_front(player: PlayerMotor, ball: BallController, distance: float) -> void:
 	if player == null or ball == null:
 		return
-	var forward := player.forward()
-	ball.global_position = player.global_position + forward * distance + Vector3.UP * BallPhysics.RADIUS
-	ball.linear_velocity = Vector3.ZERO
-	ball.angular_velocity = Vector3.ZERO
+	ball.reset_at(player.global_position + player.forward() * distance)
 
 
 ## Instantiate the player and a ball, wire them together, and hand back the

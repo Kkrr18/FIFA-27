@@ -13,12 +13,12 @@ extends RefCounted
 ##
 ## Pure: no nodes and no physics server.
 
-## Ball speed beyond which a first touch can no longer kill the ball, in m/s.
-const HARD_BALL_SPEED := 26.0
+## Ball speed at which a first touch keeps the least it can, in m/s.
+const HARD_BALL_SPEED := 60.0
 ## Best case: fraction of the incoming speed a perfect touch removes.
 const MAX_ABSORB := 0.9
-## The hardest ball still gives up this much of its speed to any touch.
-const MIN_ABSORB_FRACTION := 0.15
+## The hardest ball still gives up at least this fraction of its speed.
+const MIN_ABSORB_FRACTION := 0.3
 ## Fraction of the vertical speed kept, so a bouncing ball settles.
 const VERTICAL_KEEP := 0.25
 ## Height above which the ball is controlled with the chest, not the feet.

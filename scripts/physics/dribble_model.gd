@@ -27,6 +27,12 @@ const STIFFNESS := 5.0
 const MAX_CORRECTION := 2.6
 ## Ceiling on the ball speed a touch can create, in m/s.
 const MAX_SPEED := 9.5
+## How much faster than the player a single push may send the ball, in m/s.
+##
+## A foot cannot throw the ball forward faster than it is itself travelling,
+## plus a push. Without this cap the spring takes the ball away from the player
+## entirely and it never comes back.
+const MAX_PUSH := 2.2
 ## Fraction of the velocity difference one touch removes.
 const TOUCH_GAIN := 0.6
 ## Seconds between touches: slow players touch often, fast players rarely.
@@ -69,7 +75,20 @@ static func carry_velocity(
 	var target := target_position(player_position, facing, player_flat.length(), sprint_speed)
 	var error := BallPhysics.planar(target - ball_position)
 	var correction := (error * STIFFNESS).limit_length(MAX_CORRECTION)
-	return (player_flat + correction).limit_length(MAX_SPEED)
+	var desired := player_flat + correction
+
+	# The push is bounded relative to the player's own speed. A ball sent
+	# faster than this outruns the player, leaves the reach and is lost.
+	var forward := BallPhysics.planar(facing)
+	if forward.length_squared() < 0.0001:
+		forward = Vector3.FORWARD
+	forward = forward.normalized()
+	var push_cap := player_flat.length() + MAX_PUSH
+	var along := desired.dot(forward)
+	if along > push_cap:
+		desired -= forward * (along - push_cap)
+
+	return desired.limit_length(MAX_SPEED)
 
 
 ## The impulse for one touch: part of the way from the ball's current velocity

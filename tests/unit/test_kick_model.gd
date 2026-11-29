@@ -4,7 +4,10 @@ extends TestCase
 func test_a_charged_shot_is_harder_than_a_tap() -> void:
 	var tap := KickModel.shot_power(0.1, 0.7)
 	var charged := KickModel.shot_power(1.0, 0.7)
-	assert_almost_eq(charged, KickModel.MAX_SHOT_POWER, 0.001)
+	# Quality takes the edge off the ceiling: a good but not perfect striker
+	# does not quite reach the maximum, which is why this is a range.
+	assert_true(charged > 25.0, "a full charge should be near the top, got %.2f" % charged)
+	assert_true(charged <= KickModel.MAX_SHOT_POWER + 0.001)
 	assert_true(tap < charged)
 	assert_true(tap >= KickModel.MIN_SHOT_POWER - 0.001)
 
@@ -29,7 +32,8 @@ func test_a_long_pass_is_harder_than_a_short_one() -> void:
 	var short_pass := KickModel.pass_power(0.0, 0.75)
 	var long_pass := KickModel.pass_power(1.0, 0.75)
 	assert_almost_eq(short_pass, KickModel.MIN_PASS_POWER, 0.001)
-	assert_almost_eq(long_pass, KickModel.MAX_PASS_POWER, 0.001)
+	assert_true(long_pass > 20.0, "a held pass should be near the top, got %.2f" % long_pass)
+	assert_true(long_pass <= KickModel.MAX_PASS_POWER + 0.001)
 	assert_true(long_pass > short_pass)
 	assert_true(long_pass < KickModel.MAX_SHOT_POWER, "a pass is never as hard as a full shot")
 
