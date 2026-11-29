@@ -13,14 +13,19 @@ extends Resource
 
 static func from_dict(data: Dictionary) -> ClubProfile:
 	var club := ClubProfile.new()
-	club.id = String(data.get("id", ""))
-	club.display_name = String(data.get("name", ""))
-	club.short_name = String(data.get("short_name", ""))
-	club.primary_color = Color.from_string(String(data.get("primary_color", "#ffffff")), Color.WHITE)
-	club.secondary_color = Color.from_string(String(data.get("secondary_color", "#000000")), Color.BLACK)
-	club.city = String(data.get("city", ""))
-	club.stadium_id = String(data.get("stadium_id", ""))
+	club.apply_dict(data)
 	return club
+
+
+## Fill this club from a decoded JSON object.
+func apply_dict(data: Dictionary) -> void:
+	id = String(data.get("id", ""))
+	display_name = String(data.get("name", ""))
+	short_name = String(data.get("short_name", ""))
+	primary_color = Color.from_string(String(data.get("primary_color", "#ffffff")), Color.WHITE)
+	secondary_color = Color.from_string(String(data.get("secondary_color", "#000000")), Color.BLACK)
+	city = String(data.get("city", ""))
+	stadium_id = String(data.get("stadium_id", ""))
 
 
 func to_dict() -> Dictionary:

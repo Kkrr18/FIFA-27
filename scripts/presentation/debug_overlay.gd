@@ -61,5 +61,9 @@ func _build_report() -> String:
 			player.get_planar_speed(), player_position.x, player_position.z
 		])
 
+	var animator := get_tree().get_first_node_in_group("animation_controller") as AnimationController
+	if animator != null:
+		lines.append("anim   blend %.2f   lean %+.1f deg" % [animator.blend_value(), animator.lean_degrees()])
+
 	lines.append("fps    %d" % Engine.get_frames_per_second())
 	return "\n".join(lines)

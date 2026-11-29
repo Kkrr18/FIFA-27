@@ -69,6 +69,44 @@ Reads state from groups, shows match state, clock, score, ball and player speed.
 JSON → typed Resources, collecting errors instead of crashing.
 **Never:** be a singleton the gameplay reaches into. It is passed in.
 
+### `HumanoidRig` (pure)
+The bone table and the build step for a `Skeleton3D`: 22 bones, identity rest
+rotations, absolute positions in metres. Also the rest/pose repair that makes the
+character stand up regardless of how the engine composes the two.
+**Never:** own meshes, materials or animation. It describes a skeleton.
+
+### `HumanoidGait` (pure)
+One movement style as data: speed, stride, cycle, swing amplitudes. Four of them
+define idle, walk, run and sprint.
+**Never:** reference a node or an animation player.
+
+### `HumanoidAnimation` (pure)
+Turns gaits into real `Animation` clips (`Skeleton3D:<bone>:rotation`, plus one
+position track on `root` for the bob). Sampling is a pure function, so the
+no-sliding invariant is checkable without running the game.
+**Never:** know which player it is animating.
+
+### `AnimationController` (component)
+Reads the body's real velocity, feeds a blend position into an `AnimationTree`
+blend space, and leans the visual root with speed and acceleration.
+**Never:** know the input, the AI or the match. It animates a
+`CharacterBody3D`, whatever is driving it.
+
+### `HeadAnchor` (component)
+A `BoneAttachment3D` on the `head` bone with two slots, head and hair. Replaces
+either, frees the old piece, leaves the body alone.
+**Never:** rebuild or reload the body. That is the whole point of its existence.
+
+### `PlayerAppearance` (presentation)
+Builds the skeleton and the mesh parts, owns the HeadAnchor, and recolours the
+kit in place. The visual layer of one player.
+**Never:** be read by gameplay. `PlayerMotor`, `PlayerController` and
+`BallInteraction` do not know it exists.
+
+### `CharacterPart` (pure)
+One swappable piece: mesh, material, bone and offset, tagged BODY, KIT or HAIR.
+**Never:** hold a node. It is a description that PlayerAppearance turns into one.
+
 ---
 
 ## Planned, with the contract already fixed

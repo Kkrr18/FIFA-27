@@ -7,6 +7,8 @@ const SCENE_PATHS := [
 	"res://scenes/boot/boot.tscn",
 	"res://scenes/ball/ball.tscn",
 	"res://scenes/players/player.tscn",
+	"res://scenes/players/parts/head_default.tscn",
+	"res://scenes/players/parts/hair_short.tscn",
 	"res://scenes/match/match.tscn",
 ]
 

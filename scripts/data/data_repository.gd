@@ -13,6 +13,13 @@ extends RefCounted
 const CLUBS_DIR := "res://data/clubs"
 const PLAYERS_DIR := "res://data/players"
 
+## Loaded directly rather than through the global class names: this script is
+## compiled early, and in that context `PlayerProfile.from_dict(...)` resolves to
+## a plain GDScript object and fails at runtime. A preloaded script with an
+## instance call is unambiguous.
+const PlayerProfileScript := preload("res://scripts/data/player_profile.gd")
+const ClubProfileScript := preload("res://scripts/data/club_profile.gd")
+
 var clubs: Dictionary = {}
 var players: Dictionary = {}
 var errors: Array[String] = []
@@ -56,8 +63,9 @@ func _load_clubs(dir_path: String) -> void:
 		var data := _read_json(path)
 		if data.is_empty():
 			continue
-		var club := ClubProfile.from_dict(data)
-		if club.id.is_empty():
+		var club = ClubProfileScript.new()
+		club.apply_dict(data)
+		if String(club.id).is_empty():
 			errors.append("%s: club has no id" % path)
 			continue
 		clubs[club.id] = club
@@ -68,8 +76,9 @@ func _load_players(dir_path: String) -> void:
 		var data := _read_json(path)
 		if data.is_empty():
 			continue
-		var player := PlayerProfile.from_dict(data)
-		if player.id.is_empty():
+		var player = PlayerProfileScript.new()
+		player.apply_dict(data)
+		if String(player.id).is_empty():
 			errors.append("%s: player has no id" % path)
 			continue
 		players[player.id] = player

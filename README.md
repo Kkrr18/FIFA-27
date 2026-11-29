@@ -11,26 +11,29 @@ Godot 4.4 · GDScript (typed) · desktop and mobile from a single gameplay base.
 
 ---
 
-## Status: V0.1 — foundation
+## Status: stage 3 — player foundation
 
 Code complete and committed. **Not yet executed**: the first run in the Godot
-editor, and the first CI run, are what turn this list into verified results.
-The [V0.1 acceptance list](docs/roadmap/v0.1.md) stays unchecked until then.
+editor, and the first CI run, are what turn the acceptance lists into verified
+results. They stay unchecked until then — see
+[V0.1](docs/roadmap/v0.1.md) and [stage 3](docs/roadmap/stage-3.md).
 
 | Built | |
 |---|---|
 | Godot project, folder structure, pinned engine version | ✅ |
 | 3D pitch, markings, goals, boundary | ✅ |
 | Ball with gravity, drag, bounce, roll and curve | ✅ |
-| One controllable player with acceleration, braking and turning | ✅ |
-| Broadcast camera that follows the ball | ✅ |
+| Controllable player with acceleration, braking and turning | ✅ |
 | Shot charging, passing, close control (dribbling) | ✅ |
 | Match state machine, clock, score, goal detection | ✅ |
 | In-game debug overlay (F3) | ✅ |
+| 22-bone humanoid rig with separate body, kit, head and hair | ✅ |
+| Idle / walk / run / sprint clips blended by real speed | ✅ |
+| Head and hair swappable without touching the body | ✅ |
 | Headless test suite + GitHub Actions CI | ✅ |
 
-Not yet in the build: opponents, goalkeeper, referee, AI, animations, stadium,
-menus, career. Those are stages 5–12 in the
+Not yet in the build: opponents, goalkeeper, referee, AI, stadium, menus,
+career. Those are stages 5–12 in the
 [master plan](docs/roadmap/master-plan.md).
 
 The project is deliberately built so none of it has to be thrown away when
@@ -99,7 +102,7 @@ scripts/
   gameplay/     match, player, ball, interaction
   football_ai/  (stage 6)
   physics/      pure force and motion models
-  animation/    (stage 8)
+  animation/    rig, gait data, generated clips, animation controller
   camera/       broadcast camera
   match_rules/  goal line, soon offside/fouls/restarts
   data/         resource classes and the JSON loader
@@ -123,10 +126,11 @@ tools/          developer scripts (test runner)
 ## Documentation
 
 - [Master plan](docs/roadmap/master-plan.md) — the 12 stages and their acceptance criteria
+- [Stage 3 — player foundation](docs/roadmap/stage-3.md)
 - [V0.1 acceptance](docs/roadmap/v0.1.md)
 - [Architecture overview](docs/architecture/overview.md)
 - [System contracts](docs/architecture/systems.md)
-- [Decisions](docs/decisions/) — engine, simulation model, input, naming
+- [Decisions](docs/decisions/) — engine, simulation model, input, naming, character rig
 - [Testing](docs/systems/testing.md)
 
 ## Licence

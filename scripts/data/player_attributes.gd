@@ -16,13 +16,20 @@ extends Resource
 
 static func from_dict(data: Dictionary) -> PlayerAttributes:
 	var attributes := PlayerAttributes.new()
-	attributes.pace = _read(data, "pace")
-	attributes.shooting = _read(data, "shooting")
-	attributes.passing = _read(data, "passing")
-	attributes.dribbling = _read(data, "dribbling")
-	attributes.defending = _read(data, "defending")
-	attributes.physical = _read(data, "physical")
+	attributes.apply_dict(data)
 	return attributes
+
+
+## Fill these attributes from a decoded JSON object. Instance method on purpose:
+## callers that already hold a resource mutate it, and the data layer never has
+## to depend on static resolution of a class name.
+func apply_dict(data: Dictionary) -> void:
+	pace = _read(data, "pace")
+	shooting = _read(data, "shooting")
+	passing = _read(data, "passing")
+	dribbling = _read(data, "dribbling")
+	defending = _read(data, "defending")
+	physical = _read(data, "physical")
 
 
 func to_dict() -> Dictionary:
