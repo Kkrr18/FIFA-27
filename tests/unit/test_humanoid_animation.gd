@@ -69,10 +69,13 @@ func test_track_paths_point_at_the_skeleton() -> void:
 	for track in clip.get_track_count():
 		var path := clip.track_get_path(track)
 		assert_true(String(path).begins_with(TRACK_ROOT + ":"), "track %d points at %s" % [track, path])
-		assert_eq(path.get_subname_count(), 2, "track %d needs bone and property subnames" % track)
-		if String(path.get_subname(0)) == "upperleg_l" and String(path.get_subname(1)) == "rotation":
+		# Exactly one subname — the bone. The channel comes from the track type;
+		# a second subname makes the mixer drop the track entirely.
+		assert_eq(path.get_subname_count(), 1, "track %d must name one bone and no property" % track)
+		var bone := String(path.get_subname(0))
+		if bone == "upperleg_l" and clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
 			found_leg = true
-		if String(path.get_subname(0)) == "root" and String(path.get_subname(1)) == "position":
+		if bone == "root" and clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
 			found_bob = true
 	assert_true(found_leg, "no rotation track for upperleg_l")
 	assert_true(found_bob, "no position track for the root bob")

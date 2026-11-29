@@ -9,11 +9,16 @@ extends RefCounted
 ##
 ## Track format
 ## ------------
-## Rotation tracks target `Skeleton3D:<bone>:rotation` with quaternion keys, and
-## the only position track targets the `root` bone. That last detail is
-## deliberate: root sits at the origin, so its position means the same thing
-## whether the engine treats a pose as the bone's local transform or as an offset
-## from rest. See HumanoidRig for why that distinction matters.
+## A bone track is `Skeleton3D:<bone>` with **exactly one subname**, and the
+## track *type* says which channel it drives (`TYPE_ROTATION_3D`,
+## `TYPE_POSITION_3D`, `TYPE_SCALE_3D`). Writing `bone:property` — two
+## subnames — is not a bone track at all: the mixer reads the path as a resource
+## property, finds nothing and drops the track without an error. That is how a
+## character can end up perfectly still while "animating".
+##
+## The only position track targets the `root` bone. That is deliberate: root sits
+## at the origin, so its position means the same thing whether the engine treats
+## a pose as the bone's local transform or as an offset from rest.
 ##
 ## Blend points are not decoration
 ## -------------------------------
@@ -57,7 +62,7 @@ static func build_clip(gait: HumanoidGait, skeleton_track_root: String) -> Anima
 
 	for bone_name in ANIMATED_BONES:
 		var track := animation.add_track(Animation.TYPE_ROTATION_3D)
-		animation.track_set_path(track, NodePath("%s:%s:rotation" % [skeleton_track_root, bone_name]))
+		animation.track_set_path(track, NodePath("%s:%s" % [skeleton_track_root, bone_name]))
 		animation.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR)
 		for sample in range(SAMPLES + 1):
 			var phase := float(sample) / float(SAMPLES)
@@ -68,7 +73,7 @@ static func build_clip(gait: HumanoidGait, skeleton_track_root: String) -> Anima
 			)
 
 	var bob_track := animation.add_track(Animation.TYPE_POSITION_3D)
-	animation.track_set_path(bob_track, NodePath("%s:%s:position" % [skeleton_track_root, HumanoidRig.BONE_ROOT]))
+	animation.track_set_path(bob_track, NodePath("%s:%s" % [skeleton_track_root, HumanoidRig.BONE_ROOT]))
 	for sample in range(SAMPLES + 1):
 		var phase := float(sample) / float(SAMPLES)
 		animation.position_track_insert_key(

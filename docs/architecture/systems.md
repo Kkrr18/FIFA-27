@@ -81,9 +81,10 @@ define idle, walk, run and sprint.
 **Never:** reference a node or an animation player.
 
 ### `HumanoidAnimation` (pure)
-Turns gaits into real `Animation` clips (`Skeleton3D:<bone>:rotation`, plus one
-position track on `root` for the bob). Sampling is a pure function, so the
-no-sliding invariant is checkable without running the game.
+Turns gaits into real `Animation` clips: one rotation track per bone, path
+`Skeleton3D:<bone>` with the channel carried by the track type, plus one position
+track on `root` for the bob. Sampling is a pure function, so the no-sliding
+invariant is checkable without running the game.
 **Never:** know which player it is animating.
 
 ### `AnimationController` (component)
