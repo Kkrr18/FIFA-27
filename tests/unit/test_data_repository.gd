@@ -144,3 +144,14 @@ func test_a_profile_script_can_be_loaded_and_filled_by_path() -> void:
 	instance.apply_dict({"id": "probe", "attributes": {"pace": 80}})
 	assert_eq(String(instance.id), "probe")
 	assert_eq(int(instance.attributes.pace), 80)
+
+
+func test_attributes_built_from_json_keep_their_resource_type() -> void:
+	# A type mismatch here does not raise an error a caller can catch: it aborts
+	# the calling function, which is how the repository once loaded zero players
+	# and reported zero errors.
+	var profile := PlayerProfile.new()
+	profile.apply_dict({"id": "probe", "attributes": {"pace": 80}})
+	assert_true(profile.attributes is PlayerAttributes, "attributes are not a PlayerAttributes resource")
+	assert_true(profile.attributes is Resource, "attributes must be a Resource")
+	assert_eq(profile.attributes.average_rating(), 50, "the other attributes fall back to 50")

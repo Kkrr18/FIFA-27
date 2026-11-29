@@ -9,10 +9,6 @@ extends Resource
 
 enum Foot { LEFT, RIGHT }
 
-## Loaded directly so `apply_dict` never depends on resolving the global class
-## name of a sibling resource script.
-const PlayerAttributesScript := preload("res://scripts/data/player_attributes.gd")
-
 @export var id := ""
 @export var display_name := ""
 @export var club_id := ""
@@ -33,10 +29,11 @@ static func from_dict(data: Dictionary) -> PlayerProfile:
 
 ## Fill this profile from a decoded JSON object.
 ##
-## The attribute resource is created through a preloaded script rather than the
-## global class name: the data layer is loaded early, and a static call through a
-## class name resolves to a plain GDScript object in that context, which fails at
-## runtime. A preloaded script and an instance call have no such ambiguity.
+## The attributes are created through the typed class and assigned through a
+## typed local. Building them from a script loaded by path instead produces an
+## object that fails the `attributes: PlayerAttributes` type check — and a
+## runtime type error aborts the whole caller without a message, which is how
+## the repository once loaded zero players while reporting zero errors.
 func apply_dict(data: Dictionary) -> void:
 	id = String(data.get("id", ""))
 	display_name = String(data.get("name", ""))
@@ -46,7 +43,7 @@ func apply_dict(data: Dictionary) -> void:
 
 	var raw_attributes := data.get("attributes", {})
 	var attribute_data: Dictionary = raw_attributes if raw_attributes is Dictionary else {}
-	var loaded: PlayerAttributes = PlayerAttributesScript.new()
+	var loaded: PlayerAttributes = PlayerAttributes.new()
 	loaded.apply_dict(attribute_data)
 	attributes = loaded
 
