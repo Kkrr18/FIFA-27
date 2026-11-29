@@ -45,10 +45,22 @@ var _gaits: Array[HumanoidGait] = []
 var _blend := 0.0
 var _lean_degrees := 0.0
 var _previous_speed := 0.0
+var _configured := false
 
 
 func _ready() -> void:
+	setup()
+
+
+## Build the clips and the blend tree. Idempotent, and callable directly: the
+## animation pipeline can then be verified headlessly without depending on when
+## the engine fires `_ready`.
+func setup() -> void:
+	if _configured:
+		return
+	_configured = true
 	add_to_group("animation_controller")
+
 	_body = get_parent() as CharacterBody3D
 	_character = get_node_or_null(character_path) as Node3D
 	_skeleton = get_node_or_null(skeleton_path) as Skeleton3D
@@ -62,6 +74,10 @@ func _ready() -> void:
 
 	_build_library()
 	_build_tree()
+
+
+func is_configured() -> bool:
+	return _configured
 
 
 func _physics_process(delta: float) -> void:

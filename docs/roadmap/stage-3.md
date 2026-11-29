@@ -51,6 +51,30 @@ Structural, automated (`godot --headless --path . --script res://tools/run_tests
 - [ ] Every scene in the project loads and instantiates.
 - [ ] All stage-1 and stage-2 tests still pass.
 
+## Verification log
+
+The project is verified by CI, not by assumption: every push runs the whole
+suite headless on Godot 4.4.1 (`.github/workflows/tests.yml`). Two real defects
+came out of it before this stage could be called done.
+
+**1. `PlayerProfile.from_dict` failed at runtime** (stage-2 code, exposed now).
+`Nonexistent function 'from_dict' in base 'GDScript'`: a static call through a
+global class name resolved to a plain script object in the context where the data
+layer is compiled. The repository now builds resources from preloaded scripts and
+calls instance methods, which has no such ambiguity.
+
+**2. Every animation track failed to resolve.** `AnimationMixer` warned
+`couldn't resolve track: 'Character/Skeleton:lowerleg_l:rotation'` for all of
+them. Reading `animation_mixer.cpp` settled it: a bone track is resolved only
+when the path carries **exactly one** subname — the bone — and the track *type*
+says which channel it drives. A second subname makes the mixer treat the path as
+a resource property, fail to find it, and drop the track **without an error**.
+The character would have stood perfectly still while running. Paths are now
+`Skeleton3D:<bone>`, and the unit test pins the format with an explanation.
+
+Both were invisible to inspection and obvious to execution. That is the argument
+for the pipeline existing.
+
 ## Known limitations
 
 Honest list, so none of it is mistaken for a bug:

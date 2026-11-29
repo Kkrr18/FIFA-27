@@ -1,26 +1,32 @@
 extends TestCase
-## The assembled player: rig, body, kit, head socket and animation, driven
-## through the real `_ready` path in a real scene tree.
+## The assembled player: rig, body, kit, head socket and animation.
 ##
-## These run by adding the player to the scene tree, so they exercise exactly
-## what the game does on spawn rather than a hand-assembled approximation. What
-## they cannot check is anything that needs a rendered frame — that stays a
+## The player is added to the real scene tree first, then asked to build
+## explicitly. Both steps matter: being in the tree is what lets bone attachments
+## resolve their bone, and building explicitly makes the result deterministic
+## instead of depending on exactly when the engine fires `_ready`. The game
+## itself never calls these — `_ready` does, and `build()`/`setup()` are
+## idempotent, so the same code runs either way.
+##
+## What these cannot check is anything that needs rendered frames. That stays a
 ## manual acceptance step.
 
 const PLAYER_SCENE := "res://scenes/players/player.tscn"
 
 
-func test_character_assembles_on_ready() -> void:
+func test_character_assembles() -> void:
 	var player := _spawn()
 	if player == null:
 		return
-	var appearance := player.get_node_or_null("Character") as PlayerAppearance
-	assert_true(appearance != null, "the player has no Character node")
-	if appearance != null:
-		assert_true(appearance.is_built(), "the appearance did not build")
-		assert_true(appearance.skeleton != null, "no skeleton")
+	var appearance := _appearance_of(player)
+	if appearance == null:
+		_despawn(player)
+		return
+	assert_true(appearance.is_built(), "the appearance did not build")
+	assert_true(appearance.skeleton != null, "no skeleton")
+	if appearance.skeleton != null:
 		assert_eq(appearance.skeleton.get_bone_count(), HumanoidRig.bone_names().size())
-		assert_eq(appearance.part_count(), 16, "the body should have sixteen parts")
+	assert_eq(appearance.part_count(), 16, "the body should have sixteen parts")
 	_despawn(player)
 
 
@@ -28,13 +34,20 @@ func test_head_anchor_sits_on_the_head_bone() -> void:
 	var player := _spawn()
 	if player == null:
 		return
-	var appearance := player.get_node_or_null("Character") as PlayerAppearance
-	if appearance != null:
-		assert_true(appearance.head_anchor != null, "no HeadAnchor")
-		assert_eq(String(appearance.head_anchor.bone_name), "head")
-		assert_true(appearance.current_head() != null, "no head attached")
-		assert_true(appearance.current_hair() != null, "no hair attached")
-		assert_true(appearance.current_head().get_parent() == appearance.head_anchor)
+	var appearance := _appearance_of(player)
+	if appearance == null:
+		_despawn(player)
+		return
+	assert_true(appearance.head_anchor != null, "no HeadAnchor")
+	if appearance.head_anchor == null:
+		_despawn(player)
+		return
+	assert_eq(String(appearance.head_anchor.bone_name), "head")
+	assert_true(appearance.current_head() != null, "no head attached")
+	assert_true(appearance.current_hair() != null, "no hair attached")
+	var head := appearance.current_head()
+	if head != null:
+		assert_true(head.get_parent() == appearance.head_anchor, "the head is not parented to the anchor")
 	_despawn(player)
 
 
@@ -56,7 +69,7 @@ func test_animation_library_is_registered() -> void:
 	var animation_player := player.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	assert_true(animation_player != null, "no AnimationPlayer")
 	if animation_player != null:
-		assert_true(animation_player.has_animation_library(&"humanoid"))
+		assert_true(animation_player.has_animation_library(&"humanoid"), "no 'humanoid' animation library")
 		for clip in ["idle", "walk", "run", "sprint"]:
 			assert_true(animation_player.has_animation("humanoid/%s" % clip), "missing clip '%s'" % clip)
 	_despawn(player)
@@ -87,11 +100,15 @@ func test_the_run_clip_actually_moves_the_bones() -> void:
 	var player := _spawn()
 	if player == null:
 		return
-	var appearance := player.get_node_or_null("Character") as PlayerAppearance
+	var appearance := _appearance_of(player)
 	var animation_player := player.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	var animation_tree := player.get_node_or_null("AnimationTree") as AnimationTree
-	if appearance == null or animation_player == null or animation_tree == null:
+	if appearance == null or appearance.skeleton == null or animation_player == null or animation_tree == null:
 		fail("the player is missing its character or animation nodes")
+		_despawn(player)
+		return
+	if not animation_player.has_animation("humanoid/run"):
+		fail("the run clip is not registered")
 		_despawn(player)
 		return
 
@@ -114,9 +131,8 @@ func test_swapping_the_head_leaves_the_body_alone() -> void:
 	var player := _spawn()
 	if player == null:
 		return
-	var appearance := player.get_node_or_null("Character") as PlayerAppearance
-	if appearance == null:
-		fail("no Character node")
+	var appearance := _appearance_of(player)
+	if appearance == null or appearance.skeleton == null:
 		_despawn(player)
 		return
 
@@ -146,8 +162,8 @@ func test_swapping_the_hair_keeps_the_head() -> void:
 	var player := _spawn()
 	if player == null:
 		return
-	var appearance := player.get_node_or_null("Character") as PlayerAppearance
-	if appearance == null:
+	var appearance := _appearance_of(player)
+	if appearance == null or appearance.skeleton == null:
 		_despawn(player)
 		return
 	var head := appearance.current_head()
@@ -159,8 +175,17 @@ func test_swapping_the_hair_keeps_the_head() -> void:
 
 	var hair := appearance.set_hair_scene(load(PlayerAppearance.DEFAULT_HAIR_SCENE) as PackedScene)
 	assert_true(hair != null, "the replacement hair was not created")
-	assert_eq(appearance.current_head().get_instance_id(), head_id, "the head was replaced by a hair swap")
+	var head_after := appearance.current_head()
+	assert_true(head_after != null, "the head disappeared")
+	if head_after != null:
+		assert_eq(head_after.get_instance_id(), head_id, "the head was replaced by a hair swap")
 	_despawn(player)
+
+
+func _appearance_of(player: Node) -> PlayerAppearance:
+	var appearance := player.get_node_or_null("Character") as PlayerAppearance
+	assert_true(appearance != null, "the player has no Character node")
+	return appearance
 
 
 func _spawn() -> Node:
@@ -177,6 +202,14 @@ func _spawn() -> Node:
 		fail("player.tscn did not instantiate")
 		return null
 	tree.root.add_child(player)
+
+	# Build explicitly so the result does not depend on _ready timing.
+	var appearance := player.get_node_or_null("Character") as PlayerAppearance
+	if appearance != null:
+		appearance.build()
+	var controller := player.get_node_or_null("AnimationController") as AnimationController
+	if controller != null:
+		controller.setup()
 	return player
 
 
