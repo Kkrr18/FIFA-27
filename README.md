@@ -47,18 +47,22 @@ sits today.
 
 ## Play in the browser
 
-CI builds a Web export and commits it to this repository, so the game runs from
-the preview link with nothing installed — including on a phone:
+**Tap Run** in this project to open the preview, signed in:
+[`fifa-27--preview.freemilk.app`](https://fifa-27--preview.freemilk.app) — the
+preview is private, so the link only opens from inside the app.
+
+CI builds the Web export and commits it to this repository, so the game runs with
+nothing installed — including on a phone:
 
 - **Move:** left thumb anywhere on the left half of the screen
 - **Shoot (hold to charge), Pass, Sprint:** the three buttons on the right
 
 On a computer, the keyboard and gamepad controls below work too.
 
-The first load pulls ~35 MB of WebAssembly and is slow over mobile data. This
-build is for seeing and feeling the game: performance is judged on the native
-build. Why it lives in the repository, and what it costs, is in
-[ADR 0006](docs/decisions/0006-browser-build.md).
+The first load pulls 42 MB of WebAssembly and is slow over mobile data; after
+that the browser caches it. This build is for seeing and feeling the game:
+performance is judged on the native build. Why it lives in the repository, and
+what it costs, is in [ADR 0006](docs/decisions/0006-browser-build.md).
 
 ---
 
