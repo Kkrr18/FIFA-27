@@ -13,7 +13,7 @@ Godot 4.4 · GDScript (typed) · desktop and mobile from a single gameplay base.
 
 ## Status: stage 4 — player and ball
 
-**151 headless tests passing on Godot 4.4.1** in CI (GitHub Actions). The
+**152 headless tests passing on Godot 4.4.1** in CI (GitHub Actions). The
 visual criteria — how it looks, and how the ball actually rolls — are verified by
 playing, not here; see [stage 3](docs/roadmap/stage-3.md) and
 [stage 4](docs/roadmap/stage-4.md).
