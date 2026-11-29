@@ -5,8 +5,8 @@ extends TestCase
 ## what is checked here is the geometry the drawing uses and the fact that a
 ## touch write never errors on an action that is not registered.
 
-const PHONE := Vector2(844.0, 390.0)
-const TABLET := Vector2(1024.0, 768.0)
+const PHONE := Vector2(1600.0, 900.0)
+const TABLET := Vector2(1280.0, 800.0)
 
 
 func test_controls_are_off_without_a_touchscreen() -> void:
@@ -48,22 +48,22 @@ func test_layout_fits_the_screen() -> void:
 		controls.free()
 
 
-func test_controls_are_at_least_their_screen_size() -> void:
-	# Sizes are given in screen pixels and converted into design units. Outside
-	# a window the conversion is 1:1, so anything smaller would mean the
-	# conversion shrank the controls — exactly what made them hard to hit.
+func test_controls_are_big_enough_to_hit() -> void:
+	# On a phone the canvas is roughly half its own size in points, so these
+	# thresholds are about the 44 point minimum for a finger. An earlier pass
+	# sized the controls from the window in device pixels and made them
+	# smaller on a phone; this pins the proportion instead.
 	var controls := TouchControls.new()
 	controls.size = PHONE
 	controls._layout()
 	assert_true(
-		controls.stick_radius() >= TouchControls.STICK_RADIUS_PX,
-		"the stick shrank to %.1f px" % controls.stick_radius()
+		controls.button_radius() >= 80.0,
+		"a button radius of %.0f canvas units is under 40 points on a phone" % controls.button_radius()
 	)
 	assert_true(
-		controls.button_radius() >= TouchControls.BUTTON_RADIUS_PX,
-		"the button shrank to %.1f px" % controls.button_radius()
+		controls.stick_radius() >= 140.0,
+		"a stick radius of %.0f canvas units is too small for a thumb" % controls.stick_radius()
 	)
-	assert_true(controls.button_radius() >= 36.0, "a button must be at least 36 px to hit")
 	controls.free()
 
 

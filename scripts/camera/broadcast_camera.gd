@@ -15,18 +15,19 @@ extends Camera3D
 ## Which touchline the camera stands on: -1 = the -Z side.
 @export var side := -1.0
 ## Height above the grass, in metres.
-##
-## Lower and closer than a television camera: a player is 1.76 m tall, and at 16 m
-## up and 26 m out a phone screen shows them a few pixels wide. This framing
-## keeps a person readable on a phone while still showing the run ahead.
-@export var height := 9.5
+@export var height := 16.0
 ## Distance from the middle of the pitch, in metres.
-@export var distance := 15.5
+##
+## Height and distance are the broadcast stand: a long lens from up there keeps
+## a player big on screen without the distortion a close, low camera gives.
+## Magnifying with the field of view (see the camera's `fov`) is what a
+## television camera does; moving in close is what makes a body look wrong.
+@export var distance := 26.0
 ## Higher is snappier. Applied as a frame-rate independent smoothing factor.
 @export var position_smoothing := 4.0
 @export var look_smoothing := 6.0
 ## Height of the point the camera aims at, above the focus node.
-@export var look_height := 1.0
+@export var look_height := 1.2
 
 ## Node the camera follows. Set by the MatchManager, or discovered on start.
 var focus: Node3D

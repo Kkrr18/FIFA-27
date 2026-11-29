@@ -59,12 +59,12 @@ CI builds the Web export and commits it to this repository, so the game runs wit
 nothing installed — including on a phone:
 
 - **Move:** left thumb anywhere on the left half of the screen
-- **Shoot (hold to charge):** the corner button under your right thumb
-- **Pass:** to its left, **Run:** above it
+- **Shoot (hold to charge):** the rightmost button, under your right thumb
+- **Pass** and **Run:** in the same row to its left
 
-The camera stands 9.5 m up and 15.5 m out, framing a player at about a sixth of
-the screen height. It is deliberately closer and lower than a television camera:
-at broadcast distance a 1.76 m player is a few pixels wide on a phone.
+The camera stands 16 m up and 26 m out with a 34° lens: a long lens from the
+broadcast stand, which is how a player reads as a person without the distortion
+a close, low camera gives.
 
 On a computer, the keyboard and gamepad controls below work too.
 

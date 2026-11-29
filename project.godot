@@ -26,11 +26,6 @@ InputManager="*res://scripts/core/input_manager.gd"
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
-; Expand rather than letterbox: a phone that is not 16:9 would otherwise get
-; black bars and a smaller game than the screen allows. With expand the viewport
-; fills the window and grows with its aspect, which is what the touch controls
-; lay themselves out in.
-window/stretch/aspect="expand"
 
 [physics]
 

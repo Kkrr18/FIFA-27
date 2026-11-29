@@ -29,7 +29,10 @@ The browser export is built in CI and committed back to the repository.
   path iOS Safari handles best, and gameplay never depended on the renderer in
   the first place — that was ADR 0002's whole point.
 * **Touch controls** (`TouchControls`) write into the actions keyboard and
-  gamepad already use, so no gameplay system knows the difference.
+  gamepad already use, so no gameplay system knows the difference. Their sizes
+  are a fraction of the canvas, not of the window: on a phone the canvas is a
+  device-pixel surface about three times the size in points, so sizing from the
+  window in pixels made every control *smaller* than the one before it.
 
 ## Why the build lives in the repository
 

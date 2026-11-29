@@ -13,24 +13,29 @@ extends Control
 ## Hidden unless the platform reports a touchscreen, so the desktop and the
 ## headless runs are unaffected.
 
-## Stick base radius, in **screen** pixels.
+## Stick base radius, in canvas units.
 ##
-## Screen pixels, not design units: the project scales its canvas to fit the
-## window, so a radius written in design units shrinks with the window and the
-## buttons end up too small to hit on a phone. `_units_per_pixel()` converts.
-const STICK_RADIUS_PX := 74.0
-## Stick knob radius, in screen pixels.
-const KNOB_RADIUS_PX := 32.0
-## Button radius, in screen pixels.
-const BUTTON_RADIUS_PX := 36.0
-## Distance from the screen edge to the controls, in screen pixels.
-const EDGE_PX := 22.0
-## Gap between two buttons, in screen pixels.
-const BUTTON_GAP_PX := 12.0
+## Canvas units, deliberately, and sized for a phone. Sizing these from the
+## window in pixels is wrong wherever the canvas is a device-pixel surface
+## (a phone's is three times its size in points), and an earlier attempt at it
+## made every control *smaller* instead of bigger. A fraction of the canvas is
+## the same proportion on every screen.
+const STICK_RADIUS := 160.0
+## Stick knob radius.
+const KNOB_RADIUS := 64.0
+## Button radius. On a phone the canvas is about half its own size in points,
+## so this is roughly a 45 point target — above the 44 point minimum.
+const BUTTON_RADIUS := 90.0
+## Distance from the screen edge to the controls.
+const EDGE := 34.0
+## Gap between two buttons.
+const BUTTON_GAP := 20.0
 ## Fraction of the stick travel that does nothing, so a resting thumb is still.
 const STICK_DEADZONE := 0.12
 ## How far outside a button a touch still counts, as a multiple of its radius.
 const HIT_MARGIN := 1.2
+## Button label size.
+const LABEL_SIZE := 26
 
 ## Actions for the on-screen buttons, in draw order.
 const BUTTON_ACTIONS: Array[StringName] = [&"shoot", &"pass", &"sprint"]
@@ -50,7 +55,6 @@ const LABEL_COLOR := Color(1.0, 1.0, 1.0, 0.90)
 const DEFAULT_SIZE := Vector2(1280.0, 720.0)
 
 var _active := false
-var _units := 1.0
 var _stick_center := Vector2.ZERO
 var _stick_origin := Vector2.ZERO
 var _stick_offset := Vector2.ZERO
@@ -81,52 +85,37 @@ func button_centers() -> Array[Vector2]:
 	return _button_centers
 
 
-## Stick radius in this control's units. Public because the tests and the
-## drawing must agree on it.
+## Stick radius in canvas units. Public because the tests and the drawing must
+## agree on it.
 func stick_radius() -> float:
-	return STICK_RADIUS_PX * _units
+	return STICK_RADIUS
 
 
 func knob_radius() -> float:
-	return KNOB_RADIUS_PX * _units
+	return KNOB_RADIUS
 
 
 func button_radius() -> float:
-	return BUTTON_RADIUS_PX * _units
-
-
-## Design units per screen pixel.
-##
-## The canvas is scaled with "keep" aspect, so the effective scale is the
-## smaller of the two window ratios and its inverse is the larger.
-func _units_per_pixel() -> float:
-	if not is_inside_tree():
-		return 1.0
-	var design := _area_size()
-	var window := DisplayServer.window_get_size()
-	if window.x <= 0 or window.y <= 0:
-		return 1.0
-	return maxf(design.x / float(window.x), design.y / float(window.y))
+	return BUTTON_RADIUS
 
 
 func _layout() -> void:
-	_units = _units_per_pixel()
 	var area := _area_size()
-	var edge := EDGE_PX * _units
 	var stick := stick_radius()
 	var button := button_radius()
 
-	_stick_center = Vector2(edge + stick, area.y - edge - stick)
+	_stick_center = Vector2(EDGE + stick, area.y - EDGE - stick)
 
-	# A thumb cluster, not a column: shoot in the corner under the thumb, pass
-	# to its left, run above it. A finger reaches all three without moving the
-	# hand, and the four-fingered grip leaves the right hand free to aim.
-	var shoot := Vector2(area.x - edge - button, area.y - edge - button)
-	var step := button * 2.0 + BUTTON_GAP_PX * _units
+	# A row along the bottom, under the right thumb: sprint, pass, shoot from
+	# left to right. Sliding the thumb reaches all three without moving the
+	# hand, and a row cannot run off the top of a short screen the way a
+	# column did.
+	var shoot := Vector2(area.x - EDGE - button, area.y - EDGE - button)
+	var step := button * 2.0 + BUTTON_GAP
 	_button_centers.clear()
 	_button_centers.append(shoot)
 	_button_centers.append(shoot - Vector2(step, 0.0))
-	_button_centers.append(shoot - Vector2(0.0, step))
+	_button_centers.append(shoot - Vector2(step * 2.0, 0.0))
 
 	_request_redraw()
 
@@ -272,7 +261,6 @@ func _draw() -> void:
 	draw_circle(base + _stick_offset, knob, KNOB_COLOR)
 
 	var font := ThemeDB.fallback_font
-	var font_size := int(maxf(12.0 * _units, 15.0))
 	for index in _button_centers.size():
 		var center := _button_centers[index]
 		var action := BUTTON_ACTIONS[index]
@@ -281,10 +269,10 @@ func _draw() -> void:
 		draw_arc(center, button, 0.0, TAU, 48, STICK_RIM, 2.0, true)
 		draw_string(
 			font,
-			center + Vector2(-button, font_size * 0.35),
+			center + Vector2(-button, LABEL_SIZE * 0.35),
 			BUTTON_LABELS[index],
 			HORIZONTAL_ALIGNMENT_CENTER,
 			button * 2.0,
-			font_size,
+			LABEL_SIZE,
 			LABEL_COLOR
 		)
