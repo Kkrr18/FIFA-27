@@ -81,6 +81,19 @@ class failing at runtime, which reads like a missing method.
 track *type* carries the channel. `bone:property` is not a bone track: the mixer
 reads it as a resource property, fails, and drops the track silently.
 
+## Two pipelines
+
+| Workflow | Runs | Produces |
+|---|---|---|
+| `.github/workflows/tests.yml` | every push and pull request | a pass or fail verdict from the headless suite |
+| `.github/workflows/web-build.yml` | pushes to `main` | the browser export, committed back as `index.html` |
+
+The second one is test infrastructure, not a product: it exists so the game can
+be played on a phone, where there is no editor ([ADR 0006](../decisions/0006-browser-build.md)).
+It commits with `[skip ci]` so a build never starts another build, and it fails
+if the export produces an empty `index.html`, `index.wasm` or `index.pck` — a
+silent export that leaves the previous build in place must not look green.
+
 ## Rules for new tests
 
 - One behaviour per test, named after the behaviour, not after the function.
