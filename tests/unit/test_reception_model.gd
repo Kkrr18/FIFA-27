@@ -61,6 +61,20 @@ func test_a_slow_ball_is_left_to_the_carry_touch() -> void:
 	assert_true(ReceptionModel.RECEIVE_MIN_SPEED < 5.0)
 
 
+func test_a_pass_arriving_is_approaching_and_a_strike_is_not() -> void:
+	var player := Vector3.ZERO
+	var ball := Vector3(0.0, BallPhysics.RADIUS, -0.7)
+	# Coming back toward the player.
+	assert_true(ReceptionModel.is_approaching(Vector3(0.0, 0.0, 15.0), ball, player))
+	# Leaving the foot: same speed, opposite direction.
+	assert_false(ReceptionModel.is_approaching(Vector3(0.0, 0.0, -15.0), ball, player))
+	# Crossing in front of the player is neither.
+	assert_false(ReceptionModel.is_approaching(Vector3(15.0, 0.0, 0.0), ball, player))
+	# Ball and player at the same point says nothing: there is no direction.
+	assert_false(ReceptionModel.is_approaching(Vector3(0.0, 0.0, 15.0), player, player))
+	assert_false(ReceptionModel.is_approaching(Vector3.ZERO, ball, player))
+
+
 func test_control_range_is_the_strike_reach() -> void:
 	assert_true(ReceptionModel.can_control(0.5, 1.35))
 	assert_false(ReceptionModel.can_control(2.0, 1.35))

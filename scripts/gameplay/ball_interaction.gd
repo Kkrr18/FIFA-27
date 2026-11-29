@@ -140,10 +140,7 @@ func _try_receive() -> void:
 	if speed < ReceptionModel.RECEIVE_MIN_SPEED:
 		return
 
-	var approach := BallPhysics.planar(_ball.global_position - _motor.global_position)
-	if approach.length_squared() < 0.0001:
-		return
-	if incoming.normalized().dot(approach.normalized()) > -0.2:
+	if not ReceptionModel.is_approaching(incoming, _ball.global_position, _motor.global_position):
 		return
 
 	var height := _ball.global_position.y - BallPhysics.RADIUS

@@ -60,6 +60,24 @@ static func controlled_velocity(
 	return Vector3(flat_out.x, incoming.y * VERTICAL_KEEP, flat_out.z)
 
 
+## Whether a ball is travelling toward the player.
+##
+## A ball leaving a strike looks identical in speed to a pass arriving, and must
+## not be trapped: the direction is the only thing that tells them apart. Pure,
+## because this decision has to be exact in a test without a physics step.
+static func is_approaching(
+	ball_velocity: Vector3,
+	ball_position: Vector3,
+	player_position: Vector3
+) -> bool:
+	var offset := BallPhysics.planar(ball_position - player_position)
+	if offset.length_squared() < 0.0001:
+		return false
+	if ball_velocity.length_squared() < 0.0001:
+		return false
+	return ball_velocity.normalized().dot(offset.normalized()) < -0.2
+
+
 ## Whether this ball is close enough to be controlled at all. A high ball is
 ## controlled by the chest, so the reach is the same but the quality is not.
 static func can_control(distance: float, reach: float) -> bool:

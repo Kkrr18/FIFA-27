@@ -94,6 +94,14 @@ It commits with `[skip ci]` so a build never starts another build, and it fails
 if the export produces an empty `index.html`, `index.wasm` or `index.pck` — a
 silent export that leaves the previous build in place must not look green.
 
+**A rigid body's transform is not readable outside a physics step.** In a
+headless `--script` run the physics server never advances, so a `RigidBody3D`
+reports a transform of origin and a velocity that is not the one just written.
+Any test that moves a body and reads it back is measuring the physics server,
+not the code. That is why every geometric decision (reach, reception, carry)
+lives in a pure model with its own test, and the scene tests only check the
+wiring.
+
 ## Rules for new tests
 
 - One behaviour per test, named after the behaviour, not after the function.

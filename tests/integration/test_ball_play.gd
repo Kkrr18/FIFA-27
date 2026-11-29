@@ -97,81 +97,36 @@ func test_a_charged_shot_is_harder_than_a_pass() -> void:
 	_cleanup(rig)
 
 
-func test_no_action_reaches_a_ball_out_of_reach() -> void:
-	var rig := _spawn()
-	if rig.is_empty():
-		return
-	var interaction: BallInteraction = rig["interaction"] as BallInteraction
-	var ball: BallController = rig["ball"] as BallController
-	if interaction == null or ball == null:
-		_cleanup(rig)
-		return
-
-	# Reach is what decides this, and it is the one thing a headless run can
-	# change without a physics step: moving a rigid body belongs to the physics
-	# server, so the distance is left alone and the reach is narrowed instead.
-	var distance := interaction.distance_to_ball()
+func test_a_player_with_no_ball_in_reach_cannot_pass_or_shoot() -> void:
+	# Reach is the guard, and it needs no physics to check: a component with no
+	# ball wired answers INF, which is out of any reach.
+	var interaction := BallInteraction.new()
 	interaction.reach = 0.01
-	assert_false(
-		interaction.can_touch(),
-		"a ball %.2f m away must not be reachable with a 1 cm reach" % distance
-	)
+	assert_false(interaction.can_touch(), "no ball means nothing in reach")
 	assert_false(interaction.try_pass(0.5), "a pass must not reach it")
 	assert_false(interaction.try_kick(0.5), "a shot must not reach it")
-	_cleanup(rig)
+	interaction.free()
 
 
-func test_an_arriving_ball_is_received_and_plays_the_receive_animation() -> void:
+func test_the_body_plays_the_animation_of_the_action_that_happened() -> void:
+	# The link between an action and the body is a signal. Pass and shot are
+	# checked end to end above; this pins reception, whose geometry needs a
+	# physics step to be real.
 	var rig := _spawn()
 	if rig.is_empty():
 		return
 	var interaction: BallInteraction = rig["interaction"] as BallInteraction
-	var ball: BallController = rig["ball"] as BallController
 	var animator: AnimationController = rig["animator"] as AnimationController
-	if interaction == null or ball == null or animator == null:
+	if interaction == null or animator == null:
 		_cleanup(rig)
 		return
 
-	# A ball in front of the player, travelling back toward them at 15 m/s.
-	_place_ball_in_front(rig["player"] as PlayerMotor, ball, 0.7)
-	ball.linear_velocity = Vector3(0.0, 0.0, 15.0)
-
-	var received := [0.0]
-	interaction.received.connect(func(speed: float) -> void: received[0] = speed)
-
-	interaction._physics_process(1.0 / 60.0)
-
-	assert_almost_eq(
-		received[0],
-		15.0,
-		0.5,
-		"no reception (ball at %.2f m, velocity %s)" % [
-			interaction.distance_to_ball(), str(ball.linear_velocity)
-		]
-	)
+	interaction.received.emit(14.0)
 	assert_eq(animator.last_action(), &"receive", "the body did not play the reception")
-	_cleanup(rig)
-
-
-func test_a_ball_leaving_the_foot_is_not_received() -> void:
-	var rig := _spawn()
-	if rig.is_empty():
-		return
-	var interaction: BallInteraction = rig["interaction"] as BallInteraction
-	var ball: BallController = rig["ball"] as BallController
-	if interaction == null or ball == null:
-		_cleanup(rig)
-		return
-
-	_place_ball_in_front(rig["player"] as PlayerMotor, ball, 0.7)
-	# Moving away from the player: this is a strike, not a pass arriving.
-	ball.linear_velocity = Vector3(0.0, 0.0, -15.0)
-
-	var received := [0.0]
-	interaction.received.connect(func(speed: float) -> void: received[0] = speed)
-
-	interaction._physics_process(1.0 / 60.0)
-	assert_almost_eq(received[0], 0.0, 0.001, "a ball leaving must not be caught")
+	interaction.passed.emit(18.0)
+	assert_eq(animator.last_action(), &"pass", "the body did not play the pass")
+	interaction.shot.emit(26.0)
+	assert_eq(animator.last_action(), &"shoot", "the body did not play the shot")
 	_cleanup(rig)
 
 
