@@ -75,6 +75,21 @@ The character would have stood perfectly still while running. Paths are now
 Both were invisible to inspection and obvious to execution. That is the argument
 for the pipeline existing.
 
+**3. A test asserted something the engine cannot observe outside a tree.**
+`get_bone_global_pose` reads a cache a `Skeleton3D` only fills once it is inside
+the scene tree, so every bone reported the origin and the "the character stands
+up" check failed for the right reason in the wrong place. It now asserts the
+local pose against the rest pose — what the rest/pose repair actually controls.
+
+**4. The data layer loaded nothing and said nothing.** No players, no errors: a
+silent failure is worse than a loud one. Profiles are now loaded by path at
+runtime rather than through parse-time preloads, and every skip records a reason
+(unreadable file, no files found, script that will not load, resource that will
+not build, missing id).
+
+All four were invisible to inspection and obvious to execution. That is the
+argument for the pipeline existing.
+
 ## Known limitations
 
 Honest list, so none of it is mistaken for a bug:
