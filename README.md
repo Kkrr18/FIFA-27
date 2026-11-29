@@ -13,10 +13,10 @@ Godot 4.4 · GDScript (typed) · desktop and mobile from a single gameplay base.
 
 ## Status: stage 3 — player foundation
 
-Code complete and committed. **Not yet executed**: the first run in the Godot
-editor, and the first CI run, are what turn the acceptance lists into verified
-results. They stay unchecked until then — see
-[V0.1](docs/roadmap/v0.1.md) and [stage 3](docs/roadmap/stage-3.md).
+**103 headless tests passing on Godot 4.4.1** in CI (GitHub Actions). The
+visual criteria — how the character looks on screen — have not been verified
+yet, because nothing here renders; see
+[stage 3](docs/roadmap/stage-3.md).
 
 | Built | |
 |---|---|

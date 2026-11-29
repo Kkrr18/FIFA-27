@@ -22,9 +22,12 @@ locomotion animations blended by real speed.
 
 ## Acceptance criteria
 
-**Status: not verified.** The code is written and the automated tests exist, but
-the project has not been executed. Per the project's rule, a stage is not
-approved because an agent wrote it.
+**Status: structural criteria verified in CI; visual criteria not verified.**
+
+The rig, the animation pipeline, the appearance system and the head socket are
+covered by 103 passing headless tests. What no headless run can prove is how the
+character *looks* on screen, so the interactive list below is still open: it
+needs one run in the Godot editor with a rendered window.
 
 Interactive, in the editor (`godot --path .`):
 
@@ -40,16 +43,19 @@ Interactive, in the editor (`godot --path .`):
 
 Structural, automated (`godot --headless --path . --script res://tools/run_tests.gd`):
 
-- [ ] Rig builds 22 bones with the expected hierarchy and rest positions.
-- [ ] The character stands in its rest pose.
-- [ ] Each clip's `stride / cycle` equals its blend speed.
-- [ ] Blending between neighbouring gaits stays within 12% of the ground.
-- [ ] Clips loop without a jump.
-- [ ] The run clip actually rotates a bone when played.
-- [ ] Swapping the head frees the old one and leaves the body and skeleton intact.
-- [ ] Swapping the hair leaves the head in place.
-- [ ] Every scene in the project loads and instantiates.
-- [ ] All stage-1 and stage-2 tests still pass.
+**Verified**: 103 tests, 0 failures, no script errors — GitHub Actions run
+46290810685, Godot 4.4.1, commit 547969a.
+
+- [x] Rig builds 22 bones with the expected hierarchy and rest positions.
+- [x] The character stands in its rest pose.
+- [x] Each clip's `stride / cycle` equals its blend speed.
+- [x] Blending between neighbouring gaits stays within 12% of the ground.
+- [x] Clips loop without a jump.
+- [x] The run clip actually rotates a bone when played.
+- [x] Swapping the head frees the old one and leaves the body and skeleton intact.
+- [x] Swapping the hair leaves the head in place.
+- [x] Every scene in the project loads and instantiates.
+- [x] All stage-1 and stage-2 tests still pass.
 
 ## Verification log
 
