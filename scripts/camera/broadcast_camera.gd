@@ -9,17 +9,24 @@ extends Camera3D
 ## Fraction of the ball's X position the camera follows. Slightly below 1.0 so
 ## the far end of the pitch does not run off screen.
 @export var tracking := 0.9
+## Fraction of the focus's Z the camera follows, so the framing does not change
+## when the play goes near a touchline.
+@export var depth_tracking := 0.85
 ## Which touchline the camera stands on: -1 = the -Z side.
 @export var side := -1.0
 ## Height above the grass, in metres.
-@export var height := 16.0
-## Distance from the touchline, in metres.
-@export var distance := 26.0
+##
+## Lower and closer than a television camera: a player is 1.76 m tall, and at 16 m
+## up and 26 m out a phone screen shows them a few pixels wide. This framing
+## keeps a person readable on a phone while still showing the run ahead.
+@export var height := 9.5
+## Distance from the middle of the pitch, in metres.
+@export var distance := 15.5
 ## Higher is snappier. Applied as a frame-rate independent smoothing factor.
 @export var position_smoothing := 4.0
 @export var look_smoothing := 6.0
 ## Height of the point the camera aims at, above the focus node.
-@export var look_height := 0.9
+@export var look_height := 1.0
 
 ## Node the camera follows. Set by the MatchManager, or discovered on start.
 var focus: Node3D
@@ -40,7 +47,11 @@ func _physics_process(delta: float) -> void:
 			return
 
 	var focus_position := focus.global_position
-	var wanted := Vector3(focus_position.x * tracking, height, side * distance)
+	var wanted := Vector3(
+		focus_position.x * tracking,
+		height,
+		focus_position.z * depth_tracking + side * distance
+	)
 	var look := focus_position + Vector3(0.0, look_height, 0.0)
 
 	if not _initialised:

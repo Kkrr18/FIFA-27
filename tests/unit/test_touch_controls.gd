@@ -22,25 +22,49 @@ func test_layout_fits_the_screen() -> void:
 		controls._layout()
 
 		var stick := controls.stick_center()
+		var stick_radius := controls.stick_radius()
+		var button_radius := controls.button_radius()
 		assert_true(stick.x > 0.0 and stick.x < area.x, "stick x inside the screen")
 		assert_true(stick.y > 0.0 and stick.y < area.y, "stick y inside the screen")
 		assert_true(
-			stick.x - TouchControls.STICK_RADIUS >= 0.0,
+			stick.x - stick_radius >= 0.0,
 			"the stick is cut off on the left at %s" % area
 		)
 		assert_true(
-			stick.y + TouchControls.STICK_RADIUS <= area.y,
+			stick.y + stick_radius <= area.y,
 			"the stick is cut off at the bottom at %s" % area
 		)
 
 		var centers := controls.button_centers()
 		assert_eq(centers.size(), TouchControls.BUTTON_ACTIONS.size())
 		for center in centers:
-			assert_true(center.x + TouchControls.BUTTON_RADIUS <= area.x, "button cut off on the right")
-			assert_true(center.y - TouchControls.BUTTON_RADIUS >= 0.0, "button cut off at the top")
-			assert_true(center.distance_to(stick) > TouchControls.STICK_RADIUS, "buttons overlap the stick")
+			assert_true(center.x + button_radius <= area.x, "button cut off on the right")
+			assert_true(center.y - button_radius >= 0.0, "button cut off at the top")
+			assert_true(
+				center.distance_to(stick) > stick_radius + button_radius,
+				"buttons overlap the stick"
+			)
 
 		controls.free()
+
+
+func test_controls_are_at_least_their_screen_size() -> void:
+	# Sizes are given in screen pixels and converted into design units. Outside
+	# a window the conversion is 1:1, so anything smaller would mean the
+	# conversion shrank the controls — exactly what made them hard to hit.
+	var controls := TouchControls.new()
+	controls.size = PHONE
+	controls._layout()
+	assert_true(
+		controls.stick_radius() >= TouchControls.STICK_RADIUS_PX,
+		"the stick shrank to %.1f px" % controls.stick_radius()
+	)
+	assert_true(
+		controls.button_radius() >= TouchControls.BUTTON_RADIUS_PX,
+		"the button shrank to %.1f px" % controls.button_radius()
+	)
+	assert_true(controls.button_radius() >= 36.0, "a button must be at least 36 px to hit")
+	controls.free()
 
 
 func test_buttons_do_not_overlap_each_other() -> void:
@@ -48,10 +72,11 @@ func test_buttons_do_not_overlap_each_other() -> void:
 	controls.size = PHONE
 	controls._layout()
 	var centers := controls.button_centers()
+	var radius := controls.button_radius()
 	for first in centers.size():
 		for second in range(first + 1, centers.size()):
 			assert_true(
-				centers[first].distance_to(centers[second]) > TouchControls.BUTTON_RADIUS * 2.0,
+				centers[first].distance_to(centers[second]) > radius * 2.0,
 				"buttons %d and %d overlap" % [first, second]
 			)
 	controls.free()

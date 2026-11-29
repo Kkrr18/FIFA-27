@@ -13,25 +13,35 @@ extends Control
 ## Hidden unless the platform reports a touchscreen, so the desktop and the
 ## headless runs are unaffected.
 
-## Stick base radius, in pixels of the design resolution.
-const STICK_RADIUS := 96.0
-## Stick knob radius.
-const KNOB_RADIUS := 42.0
-## Button radius.
-const BUTTON_RADIUS := 52.0
-## Distance from the screen edge to the centre of the controls.
-const EDGE := 40.0
+## Stick base radius, in **screen** pixels.
+##
+## Screen pixels, not design units: the project scales its canvas to fit the
+## window, so a radius written in design units shrinks with the window and the
+## buttons end up too small to hit on a phone. `_units_per_pixel()` converts.
+const STICK_RADIUS_PX := 74.0
+## Stick knob radius, in screen pixels.
+const KNOB_RADIUS_PX := 32.0
+## Button radius, in screen pixels.
+const BUTTON_RADIUS_PX := 36.0
+## Distance from the screen edge to the controls, in screen pixels.
+const EDGE_PX := 22.0
+## Gap between two buttons, in screen pixels.
+const BUTTON_GAP_PX := 12.0
+## Fraction of the stick travel that does nothing, so a resting thumb is still.
+const STICK_DEADZONE := 0.12
+## How far outside a button a touch still counts, as a multiple of its radius.
+const HIT_MARGIN := 1.2
 
 ## Actions for the on-screen buttons, in draw order.
 const BUTTON_ACTIONS: Array[StringName] = [&"shoot", &"pass", &"sprint"]
 const BUTTON_LABELS: Array[String] = ["SHOOT", "PASS", "RUN"]
 
-const STICK_IDLE_COLOR := Color(1.0, 1.0, 1.0, 0.14)
-const STICK_RIM := Color(1.0, 1.0, 1.0, 0.30)
-const KNOB_COLOR := Color(1.0, 1.0, 1.0, 0.32)
-const BUTTON_COLOR := Color(1.0, 1.0, 1.0, 0.14)
-const BUTTON_HELD_COLOR := Color(1.0, 1.0, 1.0, 0.40)
-const LABEL_COLOR := Color(1.0, 1.0, 1.0, 0.85)
+const STICK_IDLE_COLOR := Color(1.0, 1.0, 1.0, 0.20)
+const STICK_RIM := Color(1.0, 1.0, 1.0, 0.36)
+const KNOB_COLOR := Color(1.0, 1.0, 1.0, 0.40)
+const BUTTON_COLOR := Color(1.0, 1.0, 1.0, 0.20)
+const BUTTON_HELD_COLOR := Color(1.0, 1.0, 1.0, 0.46)
+const LABEL_COLOR := Color(1.0, 1.0, 1.0, 0.90)
 
 ## Show the controls even without a touchscreen, for a desktop browser test.
 @export var always_show := false
@@ -40,6 +50,7 @@ const LABEL_COLOR := Color(1.0, 1.0, 1.0, 0.85)
 const DEFAULT_SIZE := Vector2(1280.0, 720.0)
 
 var _active := false
+var _units := 1.0
 var _stick_center := Vector2.ZERO
 var _stick_origin := Vector2.ZERO
 var _stick_offset := Vector2.ZERO
@@ -70,18 +81,52 @@ func button_centers() -> Array[Vector2]:
 	return _button_centers
 
 
+## Stick radius in this control's units. Public because the tests and the
+## drawing must agree on it.
+func stick_radius() -> float:
+	return STICK_RADIUS_PX * _units
+
+
+func knob_radius() -> float:
+	return KNOB_RADIUS_PX * _units
+
+
+func button_radius() -> float:
+	return BUTTON_RADIUS_PX * _units
+
+
+## Design units per screen pixel.
+##
+## The canvas is scaled with "keep" aspect, so the effective scale is the
+## smaller of the two window ratios and its inverse is the larger.
+func _units_per_pixel() -> float:
+	if not is_inside_tree():
+		return 1.0
+	var design := _area_size()
+	var window := DisplayServer.window_get_size()
+	if window.x <= 0 or window.y <= 0:
+		return 1.0
+	return maxf(design.x / float(window.x), design.y / float(window.y))
+
+
 func _layout() -> void:
+	_units = _units_per_pixel()
 	var area := _area_size()
-	var bottom := area.y - EDGE
+	var edge := EDGE_PX * _units
+	var stick := stick_radius()
+	var button := button_radius()
 
-	_stick_center = Vector2(EDGE + STICK_RADIUS, bottom - STICK_RADIUS)
+	_stick_center = Vector2(edge + stick, area.y - edge - stick)
 
-	# Stacked up the right edge, the shoot button nearest the thumb.
+	# A thumb cluster, not a column: shoot in the corner under the thumb, pass
+	# to its left, run above it. A finger reaches all three without moving the
+	# hand, and the four-fingered grip leaves the right hand free to aim.
+	var shoot := Vector2(area.x - edge - button, area.y - edge - button)
+	var step := button * 2.0 + BUTTON_GAP_PX * _units
 	_button_centers.clear()
-	var y := bottom - BUTTON_RADIUS
-	for index in BUTTON_ACTIONS.size():
-		_button_centers.append(Vector2(area.x - EDGE - BUTTON_RADIUS, y))
-		y -= BUTTON_RADIUS * 2.0 + 14.0
+	_button_centers.append(shoot)
+	_button_centers.append(shoot - Vector2(step, 0.0))
+	_button_centers.append(shoot - Vector2(0.0, step))
 
 	_request_redraw()
 
@@ -116,9 +161,10 @@ func _input(event: InputEvent) -> void:
 
 func _begin_touch(index: int, position: Vector2) -> void:
 	var local := _to_local(position)
+	var button := button_radius()
 
 	for button_index in _button_centers.size():
-		if local.distance_to(_button_centers[button_index]) <= BUTTON_RADIUS * 1.25:
+		if local.distance_to(_button_centers[button_index]) <= button * HIT_MARGIN:
 			var action := BUTTON_ACTIONS[button_index]
 			_button_touches[index] = action
 			Input.action_press(action)
@@ -152,17 +198,30 @@ func _end_touch(index: int) -> void:
 
 
 func _move_stick(position: Vector2) -> void:
+	var radius := stick_radius()
 	var offset := _to_local(position) - _stick_origin
-	if offset.length() > STICK_RADIUS:
-		offset = offset.normalized() * STICK_RADIUS
+	if offset.length() > radius:
+		offset = offset.normalized() * radius
 	_stick_offset = offset
 	_apply_stick()
 	queue_redraw()
 
 
 ## Push the stick position into the movement actions the keyboard already uses.
+##
+## A deadzone keeps a resting thumb from drifting the player, and the rest of
+## the travel is rescaled to a full 0..1 so the whole stick is useful instead of
+## only its outer edge.
 func _apply_stick() -> void:
-	var direction := _stick_offset / STICK_RADIUS
+	var radius := stick_radius()
+	if radius <= 0.0:
+		return
+	var raw := _stick_offset / radius
+	var travel := raw.length()
+	var direction := Vector2.ZERO
+	if travel > STICK_DEADZONE:
+		var strength := (travel - STICK_DEADZONE) / (1.0 - STICK_DEADZONE)
+		direction = raw.normalized() * strength
 	_set_action(&"move_right", direction.x)
 	_set_action(&"move_left", -direction.x)
 	_set_action(&"move_forward", -direction.y)
@@ -200,27 +259,32 @@ func _draw() -> void:
 	if not _active:
 		return
 
+	var stick := stick_radius()
+	var knob := knob_radius()
+	var button := button_radius()
+
 	# While a thumb is down, the stick is drawn where that thumb landed, so the
 	# knob stays under the finger. Drawing it at the fixed corner position
 	# instead would make the stick look broken on the first touch.
 	var base := _stick_origin if _stick_touch >= 0 else _stick_center
-	draw_circle(base, STICK_RADIUS, STICK_IDLE_COLOR)
-	draw_arc(base, STICK_RADIUS, 0.0, TAU, 64, STICK_RIM, 2.0, true)
-	draw_circle(base + _stick_offset, KNOB_RADIUS, KNOB_COLOR)
+	draw_circle(base, stick, STICK_IDLE_COLOR)
+	draw_arc(base, stick, 0.0, TAU, 64, STICK_RIM, 2.0, true)
+	draw_circle(base + _stick_offset, knob, KNOB_COLOR)
 
+	var font := ThemeDB.fallback_font
+	var font_size := int(maxf(12.0 * _units, 15.0))
 	for index in _button_centers.size():
 		var center := _button_centers[index]
 		var action := BUTTON_ACTIONS[index]
 		var color := BUTTON_HELD_COLOR if is_action_held(action) else BUTTON_COLOR
-		draw_circle(center, BUTTON_RADIUS, color)
-		draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 48, STICK_RIM, 2.0, true)
-		var label := BUTTON_LABELS[index]
+		draw_circle(center, button, color)
+		draw_arc(center, button, 0.0, TAU, 48, STICK_RIM, 2.0, true)
 		draw_string(
-			ThemeDB.fallback_font,
-			center + Vector2(-BUTTON_RADIUS + 10.0, 6.0),
-			label,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1.0,
-			18,
+			font,
+			center + Vector2(-button, font_size * 0.35),
+			BUTTON_LABELS[index],
+			HORIZONTAL_ALIGNMENT_CENTER,
+			button * 2.0,
+			font_size,
 			LABEL_COLOR
 		)
