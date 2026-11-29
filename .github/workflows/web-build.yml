@@ -1,0 +1,103 @@
+name: Web build
+
+# The app's game preview serves this repository's files as they are, with no
+# build step: index.html at the top level is the entry. So the browser export is
+# built here and committed back, and the preview shows it.
+#
+# Thread support is off in the preset (export_presets.cfg) because static
+# hosting cannot send the COOP/COEP headers that threaded WebAssembly needs.
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-build
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.4.1"
+
+jobs:
+  export:
+    name: Export for the browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # The commit this job makes carries [skip ci], so it never starts itself
+    # again; the guard is here in case that marker is ever dropped.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message || '', 'skip ci')
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -eu
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl --fail --silent --show-error --location \
+            "${BASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          mv "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          godot --version
+
+      - name: Cache export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-export-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install export templates
+        run: |
+          set -eu
+          TARGET="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          if [ -f "$TARGET/web_release.zip" ]; then
+            echo "Templates already cached."
+            exit 0
+          fi
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl --fail --silent --show-error --location \
+            "${BASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            --output /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p "$TARGET"
+          cp /tmp/templates/templates/* "$TARGET/"
+          rm -rf /tmp/templates /tmp/templates.tpz
+          ls "$TARGET/web_release.zip"
+
+      - name: Import project
+        run: |
+          godot --headless --path "$GITHUB_WORKSPACE" --import \
+            || godot --headless --path "$GITHUB_WORKSPACE" --editor --quit
+
+      - name: Export for the browser
+        run: |
+          set -eu
+          godot --headless --path "$GITHUB_WORKSPACE" \
+            --export-release "Web" "$GITHUB_WORKSPACE/index.html"
+          # A silent export leaves the previous build in place and looks green.
+          test -s index.html
+          test -s index.wasm
+          test -s index.pck
+          du -h index.wasm index.pck index.html
+
+      - name: Publish the export to the repository
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in index.html index.js index.wasm index.pck index.audio.worklet.js index.icon.png index.manifest.json index.apple-touch-icon.png; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "The export is unchanged."
+            exit 0
+          fi
+          git commit -m "Web build: update the browser export [skip ci]"
+          git push

@@ -36,4 +36,8 @@ common/physics_ticks_per_second=60
 
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
+; The browser build has no WebGPU path worth relying on, so it uses the
+; compatibility renderer (WebGL2), which is also the one iOS Safari handles
+; best. Gameplay is identical: it never touches rendering.
+renderer/rendering_method.web="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.11, 0.13, 0.16, 1)
