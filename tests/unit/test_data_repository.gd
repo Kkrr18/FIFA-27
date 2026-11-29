@@ -171,4 +171,5 @@ func test_attributes_built_from_json_keep_their_resource_type() -> void:
 	profile.apply_dict({"id": "probe", "attributes": {"pace": 80}})
 	assert_true(profile.attributes is PlayerAttributes, "attributes are not a PlayerAttributes resource")
 	assert_true(profile.attributes is Resource, "attributes must be a Resource")
-	assert_eq(profile.attributes.average_rating(), 50, "the other attributes fall back to 50")
+	# One attribute at 80, the other five at the 50 default: (80 + 250) / 6 = 55.
+	assert_eq(profile.attributes.average_rating(), 55, "the other attributes fall back to 50")

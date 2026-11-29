@@ -99,6 +99,35 @@ takes so an abort cannot pass for an empty result.
 The lesson is in [testing](../systems/testing.md): a green suite is not proof
 while a test can abort and still be counted as a pass.
 
+## Rig and part layout
+
+Bones from `HumanoidRig.BONES`, and the mesh part attached to each. Bones without
+a part are structural: the head is a swappable scene, not a mesh here.
+
+```
+                              head        ── HeadAnchor: head + hair scenes
+                            ╱
+                        neck            ── neck (skin)
+                     ╱        ╲
+                 chest          shoulder_l/r
+                   │              │
+                 spine          upperarm_l/r ── sleeve (kit)
+                   │              │
+                 hips          lowerarm_l/r ── forearm (skin)
+                ╱    ╲            │
+    upperleg_l/r    (pelvis)      hand_l/r ── hand (skin)
+        │           ── pelvis (kit)
+    lowerleg_l/r    ── thigh (kit)
+        │
+     foot_l/r       ── sock (kit)
+        │
+      toe_l/r       ── boot (kit)
+```
+
+Sixteen parts: four on the torso, six per arm and leg pair. Each is a mesh on a
+`BoneAttachment3D`, so moving a bone moves its part and the kit can be recoloured
+without touching geometry.
+
 ## Known limitations
 
 Honest list, so none of it is mistaken for a bug:
