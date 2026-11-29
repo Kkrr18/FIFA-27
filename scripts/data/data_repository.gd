@@ -77,14 +77,20 @@ func _load_directory(dir_path: String, script_path: String, target: Dictionary) 
 		errors.append("%s: no content files found" % dir_path)
 		return
 	for path in files:
+		# Traced step by step: a runtime error aborts only the current function,
+		# so the caller keeps going with an empty result that looks like success.
+		# These markers survive the abort and say exactly where it happened.
+		trace.append("  reading %s" % path.get_file())
 		var data := _read_json(path)
 		if data.is_empty():
 			errors.append("%s: empty or unreadable content" % path)
 			continue
+		trace.append("  building %s" % path.get_file())
 		var profile = script.new()
 		if profile == null:
 			errors.append("%s: could not build a resource" % path)
 			continue
+		trace.append("  filling %s" % path.get_file())
 		profile.apply_dict(data)
 		var profile_id := String(profile.id)
 		if profile_id.is_empty():
