@@ -13,13 +13,6 @@ extends RefCounted
 const CLUBS_DIR := "res://data/clubs"
 const PLAYERS_DIR := "res://data/players"
 
-## Loaded by path at runtime rather than through the global class names: this
-## script is compiled early, and in that context a static call through a class
-## name resolves to a bare GDScript object and fails at runtime. Loading the
-## script and calling an instance method has no such ambiguity.
-const PLAYER_PROFILE_PATH := "res://scripts/data/player_profile.gd"
-const CLUB_PROFILE_PATH := "res://scripts/data/club_profile.gd"
-
 var clubs: Dictionary = {}
 var players: Dictionary = {}
 var errors: Array[String] = []
@@ -28,14 +21,26 @@ var errors: Array[String] = []
 var trace: Array[String] = []
 
 
-## Load every content file. Returns the list of problems found (empty = success).
-func load_all() -> Array[String]:
+## Load every content file.
+##
+## The builders are injected by the caller on purpose. Instantiating a profile
+## resource from inside this module — through `load(path).new()` or through the
+## class name — aborts without a message at the moment the resource class is
+## resolved, because this module is compiled early in the engine's start-up and
+## the content classes are not resolvable in that context yet. A runtime abort
+## here returns an empty repository that looks exactly like a successful load of
+## nothing, which is precisely the bug this design removes.
+##
+## In the caller's context the same construction works, so the caller owns it:
+##
+##     repository.load_all(PlayerProfile.from_dict, ClubProfile.from_dict)
+func load_all(player_builder := Callable(), club_builder := Callable()) -> Array[String]:
 	clubs.clear()
 	players.clear()
 	errors.clear()
 	trace.clear()
-	_load_directory(CLUBS_DIR, CLUB_PROFILE_PATH, clubs)
-	_load_directory(PLAYERS_DIR, PLAYER_PROFILE_PATH, players)
+	_load_directory(CLUBS_DIR, club_builder, clubs)
+	_load_directory(PLAYERS_DIR, player_builder, players)
 	return errors
 
 
@@ -67,9 +72,9 @@ func players_of_club(club_id: String) -> Array[PlayerProfile]:
 ## Clubs and players go through the same function on purpose: two near-identical
 ## loaders is how they drifted apart in the first place, and one of them quietly
 ## loading nothing while reporting no errors is exactly the defect this replaced.
-func _load_directory(dir_path: String, script_path: String, target: Dictionary) -> void:
-	var script := _profile_script(script_path)
-	if script == null:
+func _load_directory(dir_path: String, builder: Callable, target: Dictionary) -> void:
+	if not builder.is_valid():
+		errors.append("%s: no builder supplied" % dir_path)
 		return
 	var files := _json_files(dir_path)
 	trace.append("%s: %d file(s)" % [dir_path, files.size()])
@@ -78,35 +83,24 @@ func _load_directory(dir_path: String, script_path: String, target: Dictionary) 
 		return
 	for path in files:
 		# Traced step by step: a runtime error aborts only the current function,
-		# so the caller keeps going with an empty result that looks like success.
-		# These markers survive the abort and say exactly where it happened.
+		# so the caller keeps going with an empty result that looks like
+		# success. These markers say exactly where a load stopped.
 		trace.append("  reading %s" % path.get_file())
 		var data := _read_json(path)
 		if data.is_empty():
 			errors.append("%s: empty or unreadable content" % path)
 			continue
 		trace.append("  building %s" % path.get_file())
-		var profile = script.new()
+		var profile = builder.call(data)
 		if profile == null:
-			errors.append("%s: could not build a resource" % path)
+			errors.append("%s: the builder returned nothing" % path)
 			continue
-		trace.append("  filling %s" % path.get_file())
-		profile.apply_dict(data)
 		var profile_id := String(profile.id)
 		if profile_id.is_empty():
 			errors.append("%s: missing id" % path)
 			continue
 		target[profile_id] = profile
 		trace.append("  %s -> %s" % [path.get_file(), profile_id])
-
-
-## Load a profile script by path, recording a readable error if it fails, so a
-## broken content pipeline reports itself instead of silently loading nothing.
-func _profile_script(path: String) -> GDScript:
-	var script := load(path) as GDScript
-	if script == null:
-		errors.append("%s: could not be loaded" % path)
-	return script
 
 
 func _read_json(path: String) -> Dictionary:
