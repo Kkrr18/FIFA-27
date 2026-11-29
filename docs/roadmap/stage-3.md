@@ -43,8 +43,8 @@ Interactive, in the editor (`godot --path .`):
 
 Structural, automated (`godot --headless --path . --script res://tools/run_tests.gd`):
 
-**Verified**: 103 tests, 0 failures, no script errors — GitHub Actions run
-46290810685, Godot 4.4.1, commit 547969a.
+**Verified**: 151 tests, 0 failures across the project — GitHub Actions run
+46299067880, Godot 4.4.1.
 
 - [x] Rig builds 22 bones with the expected hierarchy and rest positions.
 - [x] The character stands in its rest pose.

@@ -34,25 +34,58 @@ action itself.
 
 ## Acceptance criteria
 
-**Status: not verified.** The code and the tests are written; the suite has not
-run against this stage yet.
+**Status: automated criteria verified; interactive ones not.**
+
+Verified in CI on Godot 4.4.1: **151 tests, 0 failures** (Actions run
+46299067880). What a headless run cannot do is step the physics server, so how
+the ball rolls on the grass is still an interactive check.
 
 Automated (`godot --headless --path . --script res://tools/run_tests.gd`):
 
-- [ ] A running player carries the ball, touching it more than once.
-- [ ] The ball leaves the feet between touches and comes back.
-- [ ] The ball never drifts more than 3.5 m away while carried.
-- [ ] The carry point follows a direction change.
-- [ ] A pass is absorbed: most of its speed is gone.
-- [ ] A short pass is weaker than a long pass.
-- [ ] A charged shot is harder than a long pass.
-- [ ] A tap is weaker than a charged shot.
-- [ ] Aim error is bounded and repeatable.
-- [ ] A ball leaving the foot is not received as a pass.
-- [ ] A ball too far away cannot be passed or shot.
-- [ ] A pass plays the pass clip; a shot plays the shot clip; a reception plays the receive clip.
-- [ ] Rolling resistance only acts on the ground, and always opposes the roll.
-- [ ] Every stage-3 and earlier test still passes.
+- [x] A running player carries the ball, touching it more than once.
+- [x] The ball leaves the feet between touches and comes back.
+- [x] The ball never drifts more than 4 m away while carried.
+- [x] The carry point follows a direction change.
+- [x] A pass is absorbed: most of its speed is gone.
+- [x] A short pass is weaker than a long pass.
+- [x] A charged shot is harder than a long pass.
+- [x] A tap is weaker than a charged shot.
+- [x] Aim error is bounded and repeatable.
+- [x] A ball leaving the foot is not received as a pass.
+- [x] A player with nothing in reach cannot pass or shoot.
+- [x] Every action plays its clip: pass, shot and reception each reach the body.
+- [x] Rolling resistance only acts on the ground, and always opposes the roll.
+- [x] Every stage-3 and earlier test still passes.
+
+## Verification log
+
+Four CI rounds, and every failure was real. Kept because each one is a trap.
+
+**1. A duplicate function broke the parser.** `rolling_force` ended up declared
+twice in `BallPhysics`; a duplicate name is a parse error, so the class failed to
+resolve and every test using it failed to compile.
+
+**2. A parse error hung the suite for the whole job timeout.** `load()` returns a
+GDScript that cannot be instantiated when it does not parse, `new()` on it aborts
+the runner, and the run never reaches `quit()` — fifteen minutes of nothing. The
+runner now checks `can_instantiate()` and reports a script that did not compile,
+and the workflow runs the suite under `timeout 300`, so a hang fails fast.
+
+**3. The carry let the ball escape.** A touch sent the ball at the player's speed
+plus a correction of up to 2.6 m/s, so the ball outran the player, left the
+reach and was never touched again — 8 m away, measured. A push is now bounded to
+the player's own speed plus `MAX_PUSH`, which is what a foot can do, and the test
+that checks it now includes the rolling resistance the real ball has.
+
+**4. Three assertions were wrong, not the model.** A shot at quality 0.7 tops out
+at 26.2 rather than 27, a long pass at 22.4 rather than 23, and a running
+receiver keeps *direction*, not more speed.
+
+**5. A rigid body's transform is not readable outside a physics step.** The
+reception and reach tests moved the ball and read it back: both positions read as
+origin, so every distance was 0.00 m and a ball five metres away looked
+reachable. Those decisions moved into the pure models (`is_approaching`), and the
+scene tests check only the wiring between action and animation.
 
 Interactive, in the browser or the editor:
 

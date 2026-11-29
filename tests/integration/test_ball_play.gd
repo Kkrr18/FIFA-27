@@ -217,6 +217,14 @@ func _spawn() -> Dictionary:
 
 
 func _cleanup(rig: Dictionary) -> void:
+	# Stop the animation before the character leaves the tree: an active tree
+	# reads bone transforms while it tears down, which floods the log with
+	# "!is_inside_tree" noise that would hide a real error.
+	var player := rig.get("player") as Node
+	if player != null:
+		var tree := player.get_node_or_null("AnimationTree") as AnimationTree
+		if tree != null:
+			tree.active = false
 	for key in ["player", "ball"]:
 		var node := rig.get(key) as Node
 		if node == null:
