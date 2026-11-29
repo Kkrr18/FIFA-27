@@ -54,14 +54,16 @@ Structural, automated (`godot --headless --path . --script res://tools/run_tests
 ## Verification log
 
 The project is verified by CI, not by assumption: every push runs the whole
-suite headless on Godot 4.4.1 (`.github/workflows/tests.yml`). Two real defects
-came out of it before this stage could be called done.
+suite headless on Godot 4.4.1 (`.github/workflows/tests.yml`). Current state:
+**103 tests, 0 failures**.
 
-**1. `PlayerProfile.from_dict` failed at runtime** (stage-2 code, exposed now).
-`Nonexistent function 'from_dict' in base 'GDScript'`: a static call through a
-global class name resolved to a plain script object in the context where the data
-layer is compiled. The repository now builds resources from preloaded scripts and
-calls instance methods, which has no such ambiguity.
+The failures worth keeping in the record, because each one is a trap:
+
+**1. `--script` runs do not fire `_ready` during main-loop initialisation.**
+The integration tests were asserting against a player that never built, and two
+of them reported "ok" because a null access aborted the function before any
+assertion ran. Fixed by an explicit idempotent `build()` / `setup()` and null
+guards that call `fail()`.
 
 **2. Every animation track failed to resolve.** `AnimationMixer` warned
 `couldn't resolve track: 'Character/Skeleton:lowerleg_l:rotation'` for all of
@@ -72,23 +74,30 @@ a resource property, fail to find it, and drop the track **without an error**.
 The character would have stood perfectly still while running. Paths are now
 `Skeleton3D:<bone>`, and the unit test pins the format with an explanation.
 
-Both were invisible to inspection and obvious to execution. That is the argument
-for the pipeline existing.
-
 **3. A test asserted something the engine cannot observe outside a tree.**
 `get_bone_global_pose` reads a cache a `Skeleton3D` only fills once it is inside
 the scene tree, so every bone reported the origin and the "the character stands
 up" check failed for the right reason in the wrong place. It now asserts the
 local pose against the rest pose — what the rest/pose repair actually controls.
 
-**4. The data layer loaded nothing and said nothing.** No players, no errors: a
-silent failure is worse than a loud one. Profiles are now loaded by path at
-runtime rather than through parse-time preloads, and every skip records a reason
-(unreadable file, no files found, script that will not load, resource that will
-not build, missing id).
+**4. The real root cause behind six failed "fixes".** `player_profile.gd` never
+compiled:
 
-All four were invisible to inspection and obvious to execution. That is the
-argument for the pipeline existing.
+```gdscript
+var raw_attributes := data.get("attributes", {})   # inferred Variant
+```
+
+Godot 4.4 treats *inference on a Variant value* as an error by default. The
+symptom was not a compile message in the test output but every call on the class
+failing at runtime with `Nonexistent function 'from_dict' in base 'GDScript'`,
+which reads like a missing method. It sent the investigation through resource
+type mismatch, preload resolution, compile order and injected factories — all
+wrong, and all reverted. The line is now annotated `Variant`, a test asserts
+every content script `can_instantiate()`s, and the loader records each step it
+takes so an abort cannot pass for an empty result.
+
+The lesson is in [testing](../systems/testing.md): a green suite is not proof
+while a test can abort and still be counted as a pass.
 
 ## Known limitations
 

@@ -29,11 +29,12 @@ static func from_dict(data: Dictionary) -> PlayerProfile:
 
 ## Fill this profile from a decoded JSON object.
 ##
-## The attributes are created through the typed class and assigned through a
-## typed local. Building them from a script loaded by path instead produces an
-## object that fails the `attributes: PlayerAttributes` type check — and a
-## runtime type error aborts the whole caller without a message, which is how
-## the repository once loaded zero players while reporting zero errors.
+## `raw_attributes` is annotated `Variant` rather than inferred: Godot 4.4 treats
+## "inference on a Variant value" as an error by default, and an inferred
+## `Variant` here stopped this whole script from compiling. The symptom was not
+## a compile message in the test output but every call on the class failing at
+## runtime — `Nonexistent function 'from_dict' in base 'GDScript'` — which reads
+## like a missing method rather than a file that never compiled.
 func apply_dict(data: Dictionary) -> void:
 	id = String(data.get("id", ""))
 	display_name = String(data.get("name", ""))
@@ -41,7 +42,7 @@ func apply_dict(data: Dictionary) -> void:
 	position = String(data.get("position", "CM"))
 	preferred_foot = Foot.LEFT if String(data.get("preferred_foot", "right")) == "left" else Foot.RIGHT
 
-	var raw_attributes := data.get("attributes", {})
+	var raw_attributes: Variant = data.get("attributes", {})
 	var attribute_data: Dictionary = raw_attributes if raw_attributes is Dictionary else {}
 	var loaded: PlayerAttributes = PlayerAttributes.new()
 	loaded.apply_dict(attribute_data)

@@ -70,7 +70,7 @@ func test_club_colours_are_parsed() -> void:
 
 func test_repository_loads_the_shipped_content_without_errors() -> void:
 	var repository := DataRepository.new()
-	var errors := repository.load_all(PlayerProfile.from_dict, ClubProfile.from_dict)
+	var errors := repository.load_all()
 	assert_eq(errors.size(), 0, str(errors))
 	assert_true(repository.clubs.size() >= 2, "expected at least two clubs")
 	assert_true(
@@ -83,21 +83,28 @@ func test_repository_loads_the_shipped_content_without_errors() -> void:
 
 func test_repository_links_players_to_their_club() -> void:
 	var repository := DataRepository.new()
-	repository.load_all(PlayerProfile.from_dict, ClubProfile.from_dict)
+	repository.load_all()
 	var squad := repository.players_of_club("club_001")
 	assert_true(squad.size() >= 3, "club_001 has %d players" % squad.size())
 	for player in squad:
 		assert_eq(player.club_id, "club_001")
 
 
-func test_a_missing_builder_is_reported_not_ignored() -> void:
-	# The failure mode this repository was built to end: loading nothing and
-	# reporting nothing. A caller that forgets the builders must be told.
-	var repository := DataRepository.new()
-	var errors := repository.load_all()
-	assert_true(errors.size() >= 2, "expected one error per directory, got %s" % str(errors))
-	assert_eq(repository.players.size(), 0)
-	assert_eq(repository.clubs.size(), 0)
+func test_every_content_script_compiles() -> void:
+	# A script that does not compile makes every call on its class fail with
+	# "Nonexistent function ... in base 'GDScript'", which reads like a missing
+	# method. `can_instantiate()` says whether it compiled, so a broken content
+	# script reports itself instead of blaming the caller.
+	for path in [
+		"res://scripts/data/player_attributes.gd",
+		"res://scripts/data/player_profile.gd",
+		"res://scripts/data/club_profile.gd",
+		"res://scripts/data/data_repository.gd",
+	]:
+		var script := load(path) as GDScript
+		assert_true(script != null, "%s did not load" % path)
+		if script != null:
+			assert_true(script.can_instantiate(), "%s did not compile" % path)
 
 
 # --- Content pipeline diagnostics -------------------------------------------

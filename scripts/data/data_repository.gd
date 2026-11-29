@@ -21,27 +21,28 @@ var errors: Array[String] = []
 var trace: Array[String] = []
 
 
-## Load every content file.
-##
-## The builders are injected by the caller on purpose. Instantiating a profile
-## resource from inside this module — through `load(path).new()` or through the
-## class name — aborts without a message at the moment the resource class is
-## resolved, because this module is compiled early in the engine's start-up and
-## the content classes are not resolvable in that context yet. A runtime abort
-## here returns an empty repository that looks exactly like a successful load of
-## nothing, which is precisely the bug this design removes.
-##
-## In the caller's context the same construction works, so the caller owns it:
-##
-##     repository.load_all(PlayerProfile.from_dict, ClubProfile.from_dict)
-func load_all(player_builder := Callable(), club_builder := Callable()) -> Array[String]:
+## Load every content file. Returns the problems found; empty means a clean load.
+func load_all() -> Array[String]:
 	clubs.clear()
 	players.clear()
 	errors.clear()
 	trace.clear()
-	_load_directory(CLUBS_DIR, club_builder, clubs)
-	_load_directory(PLAYERS_DIR, player_builder, players)
+	_load_directory(CLUBS_DIR, clubs, _build_club)
+	_load_directory(PLAYERS_DIR, players, _build_player)
 	return errors
+
+
+## Build one profile from decoded JSON.
+##
+## Kept as a small named function so the loader has a single, obvious seam for
+## construction, and so a content type with different rules can be added without
+## touching the loop or the file handling.
+static func _build_club(data: Dictionary) -> ClubProfile:
+	return ClubProfile.from_dict(data)
+
+
+static func _build_player(data: Dictionary) -> PlayerProfile:
+	return PlayerProfile.from_dict(data)
 
 
 func club(id: String) -> ClubProfile:
@@ -72,10 +73,7 @@ func players_of_club(club_id: String) -> Array[PlayerProfile]:
 ## Clubs and players go through the same function on purpose: two near-identical
 ## loaders is how they drifted apart in the first place, and one of them quietly
 ## loading nothing while reporting no errors is exactly the defect this replaced.
-func _load_directory(dir_path: String, builder: Callable, target: Dictionary) -> void:
-	if not builder.is_valid():
-		errors.append("%s: no builder supplied" % dir_path)
-		return
+func _load_directory(dir_path: String, target: Dictionary, builder: Callable) -> void:
 	var files := _json_files(dir_path)
 	trace.append("%s: %d file(s)" % [dir_path, files.size()])
 	if files.is_empty():

@@ -59,13 +59,23 @@ method — `PlayerAppearance.build()`, `AnimationController.setup()` — which
 `_ready` also calls. The test then exercises the same code path either way.
 
 **A runtime script error does not fail a test.** If an assertion helper is never
-reached because a null access aborted the function, the test reports OK. Guard
-every nullable reference and call `fail()` explicitly, or the suite will lie.
+reached because a null access — or a call on a class that failed to compile —
+aborted the function, the test reports OK. This bit hard: six tests passed while
+every call in them raised `Nonexistent function 'from_dict' in base 'GDScript'`.
+Guard every nullable reference and call `fail()` explicitly, assert that a
+dependency compiles (`script.can_instantiate()`) before using its class, and
+never trust a green run that only proves the aborted functions never ran.
 
-**Static calls through a global class name can resolve to a bare GDScript
-object** in code that is compiled early (the data layer hit this), producing
-`Nonexistent function 'x' in base 'GDScript'` at runtime. Preload the script and
-call an instance method where it matters.
+**A script that does not compile blames its caller.** Godot 4.4 treats
+*inference on a Variant value* as an error by default:
+
+```gdscript
+var raw := data.get("key", {})   # inferred Variant: the script will not compile
+var raw: Variant = data.get("key", {})   # fine
+```
+
+The symptom is not a compile error in the test output: it is every call on that
+class failing at runtime, which reads like a missing method.
 
 **Skeleton bone animation tracks take exactly one subname — the bone.** The
 track *type* carries the channel. `bone:property` is not a bone track: the mixer
