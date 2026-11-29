@@ -13,12 +13,12 @@ extends RefCounted
 const CLUBS_DIR := "res://data/clubs"
 const PLAYERS_DIR := "res://data/players"
 
-## Loaded directly rather than through the global class names: this script is
-## compiled early, and in that context `PlayerProfile.from_dict(...)` resolves to
-## a plain GDScript object and fails at runtime. A preloaded script with an
-## instance call is unambiguous.
-const PlayerProfileScript := preload("res://scripts/data/player_profile.gd")
-const ClubProfileScript := preload("res://scripts/data/club_profile.gd")
+## Loaded by path at runtime rather than through the global class names: this
+## script is compiled early, and in that context a static call through a class
+## name resolves to a bare GDScript object and fails at runtime. Loading the
+## script and calling an instance method has no such ambiguity.
+const PLAYER_PROFILE_PATH := "res://scripts/data/player_profile.gd"
+const CLUB_PROFILE_PATH := "res://scripts/data/club_profile.gd"
 
 var clubs: Dictionary = {}
 var players: Dictionary = {}
@@ -59,29 +59,62 @@ func players_of_club(club_id: String) -> Array[PlayerProfile]:
 
 
 func _load_clubs(dir_path: String) -> void:
-	for path in _json_files(dir_path):
+	var script := _profile_script(CLUB_PROFILE_PATH)
+	if script == null:
+		return
+	var files := _json_files(dir_path)
+	if files.is_empty():
+		errors.append("%s: no club files found" % dir_path)
+		return
+	for path in files:
 		var data := _read_json(path)
 		if data.is_empty():
+			errors.append("%s: empty or unreadable content" % path)
 			continue
-		var club = ClubProfileScript.new()
+		var club = script.new()
+		if club == null:
+			errors.append("%s: could not create a club resource" % path)
+			continue
 		club.apply_dict(data)
-		if String(club.id).is_empty():
+		var club_id := String(club.id)
+		if club_id.is_empty():
 			errors.append("%s: club has no id" % path)
 			continue
-		clubs[club.id] = club
+		clubs[club_id] = club
 
 
 func _load_players(dir_path: String) -> void:
-	for path in _json_files(dir_path):
+	var script := _profile_script(PLAYER_PROFILE_PATH)
+	if script == null:
+		return
+	var files := _json_files(dir_path)
+	if files.is_empty():
+		errors.append("%s: no player files found" % dir_path)
+		return
+	for path in files:
 		var data := _read_json(path)
 		if data.is_empty():
+			errors.append("%s: empty or unreadable content" % path)
 			continue
-		var player = PlayerProfileScript.new()
+		var player = script.new()
+		if player == null:
+			errors.append("%s: could not create a player resource" % path)
+			continue
 		player.apply_dict(data)
-		if String(player.id).is_empty():
+		var player_id := String(player.id)
+		if player_id.is_empty():
 			errors.append("%s: player has no id" % path)
 			continue
-		players[player.id] = player
+		players[player_id] = player
+
+
+## Load a profile script by path, recording a readable error if it fails, so a
+## broken content pipeline reports itself instead of silently loading nothing.
+func _profile_script(path: String) -> GDScript:
+	var script := load(path) as GDScript
+	if script == null:
+		errors.append("%s: could not be loaded" % path)
+	return script
 
 
 func _read_json(path: String) -> Dictionary:

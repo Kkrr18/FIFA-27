@@ -37,18 +37,22 @@ func test_rest_poses_match_the_bone_table() -> void:
 	skeleton.free()
 
 
-func test_the_character_stands_up() -> void:
+func test_the_character_stands_in_its_rest_pose() -> void:
 	# The rig must be in its rest pose, whichever way the engine composes rest
 	# and pose — otherwise every bone collapses to the origin.
+	#
+	# Asserted on the local pose, not the global one: a Skeleton3D only computes
+	# its global pose cache once it is inside the scene tree, so a global read
+	# here would return the origin for every bone and prove nothing.
 	var skeleton := Skeleton3D.new()
 	HumanoidRig.build(skeleton)
 	for bone_name in HumanoidRig.bone_names():
 		var index := skeleton.find_bone(bone_name)
-		assert_vector_almost_eq(
-			skeleton.get_bone_global_pose(index).origin,
-			skeleton.get_bone_global_rest(index).origin,
-			0.001,
-			bone_name
+		var rest := skeleton.get_bone_rest(index)
+		assert_vector_almost_eq(skeleton.get_bone_pose_position(index), rest.origin, 0.001, "%s position" % bone_name)
+		assert_true(
+			skeleton.get_bone_pose_rotation(index).angle_to(rest.basis.get_rotation_quaternion()) < 0.01,
+			"%s rotation" % bone_name
 		)
 	skeleton.free()
 
@@ -75,9 +79,9 @@ func test_rest_pose_repair_is_idempotent() -> void:
 	var skeleton := Skeleton3D.new()
 	HumanoidRig.build(skeleton)
 	var head := skeleton.find_bone("head")
-	var before := skeleton.get_bone_global_pose(head).origin
+	var before := skeleton.get_bone_pose_position(head)
 	HumanoidRig.ensure_rest_pose(skeleton)
-	assert_vector_almost_eq(skeleton.get_bone_global_pose(head).origin, before, 0.0001)
+	assert_vector_almost_eq(skeleton.get_bone_pose_position(head), before, 0.0001)
 	skeleton.free()
 
 
