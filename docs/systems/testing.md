@@ -48,6 +48,29 @@ dependency is easier to keep working across engine upgrades.
 | The game saves and loads settings and progress | `test_game_config` (settings) |
 | No silent regressions | CI on every push |
 
+## Traps worth knowing
+
+Learned the hard way, in CI, both invisible to reading the code:
+
+**`_ready` does not fire during `--script` initialisation.** Nodes added to the
+scene root while a custom main loop is still initialising get no `_ready` call.
+Anything a test needs built must be built by an explicit, idempotent public
+method — `PlayerAppearance.build()`, `AnimationController.setup()` — which
+`_ready` also calls. The test then exercises the same code path either way.
+
+**A runtime script error does not fail a test.** If an assertion helper is never
+reached because a null access aborted the function, the test reports OK. Guard
+every nullable reference and call `fail()` explicitly, or the suite will lie.
+
+**Static calls through a global class name can resolve to a bare GDScript
+object** in code that is compiled early (the data layer hit this), producing
+`Nonexistent function 'x' in base 'GDScript'` at runtime. Preload the script and
+call an instance method where it matters.
+
+**Skeleton bone animation tracks take exactly one subname — the bone.** The
+track *type* carries the channel. `bone:property` is not a bone track: the mixer
+reads it as a resource property, fails, and drops the track silently.
+
 ## Rules for new tests
 
 - One behaviour per test, named after the behaviour, not after the function.

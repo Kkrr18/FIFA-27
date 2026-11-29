@@ -17,6 +17,7 @@ const TEST_DIRS: Array[String] = [
 func _initialize() -> void:
 	var total := 0
 	var failed := 0
+	var recap: Array[String] = []
 
 	print("")
 	print("FIFA 27 — headless test run")
@@ -27,13 +28,17 @@ func _initialize() -> void:
 			var script := load(script_path) as GDScript
 			if script == null:
 				failed += 1
+				var load_message := "%s :: could not be loaded" % script_path
 				print("  LOAD      %s" % script_path)
+				recap.append(load_message)
 				continue
 
 			var instance: Object = script.new()
 			if instance == null:
 				failed += 1
+				var create_message := "%s :: could not be instantiated" % script_path
 				print("  CREATE    %s" % script_path)
+				recap.append(create_message)
 				continue
 
 			for method in instance.get_method_list():
@@ -54,11 +59,20 @@ func _initialize() -> void:
 					failed += 1
 					for message in messages:
 						print("  FAILED    %s :: %s" % [script_path.get_file(), message])
+						recap.append("%s :: %s" % [script_path.get_file(), message])
 
 	print("")
 	print("%d test(s), %d failure(s)" % [total, failed])
-	print("")
 
+	# Recapped at the end so the failures are always the last thing in the log,
+	# whatever cut the CI output was taken from.
+	if not recap.is_empty():
+		print("")
+		print("FAILURES")
+		for line in recap:
+			print("  - %s" % line)
+
+	print("")
 	quit(1 if failed > 0 else 0)
 
 
